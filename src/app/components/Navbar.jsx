@@ -71,7 +71,7 @@ export default function Navbar() {
             {session && (
               <div className="flex items-center gap-3">
                 <Link
-                  href="/dashboard"
+                  href="/Overview"
                   className={`px-4 py-1.5 text-sm font-semibold rounded-full border transition ${
                     pathname?.startsWith("/dashboard")
                       ? "bg-pink-50 text-pink-600 border-pink-600"
