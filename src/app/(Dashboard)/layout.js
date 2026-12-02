@@ -22,4 +22,3 @@ const DashBoardLayout = ({ children }) => {
 
 export default DashBoardLayout;
 
-

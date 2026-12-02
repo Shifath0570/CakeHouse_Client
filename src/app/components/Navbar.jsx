@@ -14,6 +14,27 @@ export default function Navbar() {
   // Check Better Auth session
   const { data: session } = authClient.useSession();
 
+  // Hide Navbar on all Dashboard routes
+  const dashboardRoutes = [
+    "/Overview",
+    "/all-cakes",
+    "/all-cakes-form",
+    "/customer-review",
+    "/customer-review-form",
+    "/customize-cake",
+    "/occasions-cake",
+    "/occasions-cake-form",
+    "/dashboard",
+  ];
+
+  const isDashboard = dashboardRoutes.some((route) =>
+    pathname?.toLowerCase().startsWith(route.toLowerCase())
+  );
+
+  if (isDashboard) {
+    return null;
+  }
+
   const handleLogout = async () => {
     await authClient.signOut({
       fetchOptions: {
@@ -72,11 +93,7 @@ export default function Navbar() {
               <div className="flex items-center gap-3">
                 <Link
                   href="/Overview"
-                  className={`px-4 py-1.5 text-sm font-semibold rounded-full border transition ${
-                    pathname?.startsWith("/dashboard")
-                      ? "bg-pink-50 text-pink-600 border-pink-600"
-                      : "text-pink-600 border-pink-200 hover:bg-pink-50"
-                  }`}
+                  className="px-4 py-1.5 text-sm font-semibold rounded-full border text-pink-600 border-pink-200 hover:bg-pink-50 transition"
                 >
                   Dashboard
                 </Link>
@@ -152,5 +169,7 @@ export default function Navbar() {
     </nav>
   );
 }
+
+
 
 
