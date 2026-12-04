@@ -27,7 +27,7 @@ export default function HeroSection() {
                 Explore All Cakes
               </Link>
               <Link
-                href="/PublicRoute/customizecake"
+                href="/PublicRoute/customizecakeForm"
                 className="px-8 py-3.5 text-sm font-semibold text-pink-600 bg-white border border-pink-600 rounded-full hover:bg-pink-50 transition"
               >
                 Order Customize Cake

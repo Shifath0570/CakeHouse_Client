@@ -106,7 +106,6 @@ const CustomizeCakeForm = () => {
     }));
   };
 
-  // Dynamic Price Calculation
   const selectedWeightObj =
     weights.find((w) => w.label === formData.weight) || weights[2];
   const selectedShapeObj =
@@ -129,7 +128,6 @@ const CustomizeCakeForm = () => {
     setLoading(true);
     setSubmitted(false);
 
-    // Ready to connect with your POST /api/custom-cakes endpoint
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     const payload = {
@@ -171,7 +169,7 @@ const CustomizeCakeForm = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Page Header */}
       <div className="bg-white rounded-3xl border border-pink-100 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
