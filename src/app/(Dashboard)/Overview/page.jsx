@@ -91,10 +91,10 @@ const topCakes = [
 ];
 
 const quickActions = [
-  { label: "Add New Cake", href: "/dashboard/all-cakes-form", icon: "➕" },
-  { label: "Add Occasion Cake", href: "/dashboard/occasions-cake-form", icon: "🎉" },
-  { label: "Custom Requests", href: "/dashboard/customize-cake", icon: "🎨" },
-  { label: "Post Customer Review", href: "/dashboard/customer-review-form", icon: "✍️" },
+  { label: "Add New Cake", href: "/AllCakesForm", icon: "➕" },
+  { label: "Add Occasion Cake", href: "/OccasionsCakeForm", icon: "🎉" },
+  { label: "Custom Requests", href: "/CustomizeCake", icon: "🎨" },
+  { label: "Post Customer Review", href: "/CustomerReviewForm", icon: "✍️" },
 ];
 
 const statusBadge = (status) => {
