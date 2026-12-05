@@ -146,7 +146,7 @@ const CustomerReviewForm = () => {
         </div>
 
         <Link
-          href="/customer-review"
+          href="/CustomerReview"
           className="self-start sm:self-center px-5 py-2.5 text-xs font-semibold text-pink-600 border border-pink-200 rounded-full hover:bg-pink-50 transition"
         >
           ← View All Reviews
