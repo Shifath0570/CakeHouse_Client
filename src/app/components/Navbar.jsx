@@ -17,14 +17,13 @@ export default function Navbar() {
   // Hide Navbar on all Dashboard routes
   const dashboardRoutes = [
     "/Overview",
-    "/all-cakes",
-    "/all-cakes-form",
-    "/customer-review",
-    "/customer-review-form",
-    "/customize-cake",
-    "/occasions-cake",
-    "/occasions-cake-form",
-    "/dashboard",
+    "/AllCakes",
+    "/AllCakesForm",
+    "/CustomerReview",
+    "/CustomerReviewForm",
+    "/CustomizeCake",
+    "/OccasionsCake",
+    "/OccasionsCakeForm",
   ];
 
   const isDashboard = dashboardRoutes.some((route) =>
