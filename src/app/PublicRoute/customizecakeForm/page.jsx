@@ -183,13 +183,6 @@ const CustomizeCakeForm = () => {
             Pick your sponge, filling, frosting style, toppers, and message—we bake it fresh to order.
           </p>
         </div>
-
-        <Link
-          href="/PublicRoute/allcakes"
-          className="self-start sm:self-center px-5 py-2.5 text-xs font-semibold text-pink-600 border border-pink-200 rounded-full hover:bg-pink-50 transition"
-        >
-          ← Ready-Made Menu
-        </Link>
       </div>
 
       {/* Success Banner */}
