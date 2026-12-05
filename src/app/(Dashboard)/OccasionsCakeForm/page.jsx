@@ -155,7 +155,7 @@ const OccasionsCakeForm = () => {
         </div>
 
         <Link
-          href="/occasions-cake"
+          href="/OccasionsCake"
           className="self-start sm:self-center px-5 py-2.5 text-xs font-semibold text-pink-600 border border-pink-200 rounded-full hover:bg-pink-50 transition"
         >
           ← View Occasion Cakes
