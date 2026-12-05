@@ -157,7 +157,7 @@ const AllCakes = () => {
         </div>
 
         <Link
-          href="/all-cakes-form"
+          href="/AllCakesForm"
           className="self-start sm:self-center inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition shadow-sm"
         >
           <span>➕</span>
