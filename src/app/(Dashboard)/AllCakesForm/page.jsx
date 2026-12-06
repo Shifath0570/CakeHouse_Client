@@ -411,11 +411,10 @@ const AllCakesForm = () => {
                     </span>
                   )}
                   <span
-                    className={`px-2 py-0.5 text-[11px] font-medium rounded-full ${
-                      formData.inStock
-                        ? "bg-pink-50 text-pink-600"
-                        : "bg-gray-100 text-gray-500"
-                    }`}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded-full ${formData.inStock
+                      ? "bg-pink-50 text-pink-600"
+                      : "bg-gray-100 text-gray-500"
+                      }`}
                   >
                     {formData.inStock ? "In Stock" : "Pre-order Only"}
                   </span>
