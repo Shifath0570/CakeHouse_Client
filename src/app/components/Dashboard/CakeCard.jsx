@@ -101,3 +101,5 @@ const CakeCard = ({ cake, onToggleStock, onSelectCake, onDeleteCake }) => {
 };
 
 export default CakeCard;
+
+
