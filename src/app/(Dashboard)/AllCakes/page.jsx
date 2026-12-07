@@ -3,9 +3,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import CakeFilterSection from "../../components/Dashboard/CakeFilterSection";
-import CakeCard from "../../components/Dashboard/CakeCard";
-import CakeDetailsModal from "../../components/Dashboard/CakeDetailsModal";
+import CakeFilterSection from "../../components/Dashboard/AllCakes/CakeFilterSection";
+import CakeCard from "../../components/Dashboard/AllCakes/CakeCard";
+import CakeDetailsModal from "../../components/Dashboard/AllCakes/CakeDetailsModal";
 
 const initialCakes = [
   {

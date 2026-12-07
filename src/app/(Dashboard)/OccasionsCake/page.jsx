@@ -5,9 +5,9 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client";
-import OccasionCakeFilterSection from "../../components/Dashboard/OccasionCakeFilterSection";
-import OccasionCakeCard from "../../components/Dashboard/OccasionCakeCard";
-import OccasionCakeDetailsModal from "../../components/Dashboard/OccasionCakeDetailsModal";
+import OccasionCakeFilterSection from "../../components/Dashboard/OccasionCakes/OccasionCakeFilterSection";
+import OccasionCakeCard from "../../components/Dashboard/OccasionCakes/OccasionCakeCard";
+import OccasionCakeDetailsModal from "../../components/Dashboard/OccasionCakes/OccasionCakeDetailsModal";
 
 const initialOccasionCakes = [
   {

@@ -3,8 +3,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import OccasionCakeFormComponent from "../../components/Dashboard/OccasionCakeFormComponent";
-import LiveOccasionCardPreview from "../../components/Dashboard/LiveOccasionCardPreview";
+import OccasionCakeFormComponent from "../../components/Dashboard/OccasionCakesForm/OccasionCakeFormComponent";
+import LiveOccasionCardPreview from "../../components/Dashboard/OccasionCakesForm/LiveOccasionCardPreview";
 
 
 const occasions = [

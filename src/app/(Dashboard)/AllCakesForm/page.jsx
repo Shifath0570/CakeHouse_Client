@@ -3,8 +3,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import CakeFormComponent from "../../components/Dashboard/CakeFormComponent";
-import LiveStorefrontPreview from "../../components/Dashboard/LiveStorefrontPreview";
+import CakeFormComponent from "../../components/Dashboard/AllCakesForm/CakeFormComponent";
+import LiveStorefrontPreview from "../../components/Dashboard/AllCakesForm/LiveStorefrontPreview";
 
 const categories = ["Birthday", "Chocolate", "Wedding", "Cupcakes", "Fruit", "Custom"];
 const badges = ["Bestseller", "Popular", "Fresh Today", "Chef's Pick", "Seasonal", "Premium"];
