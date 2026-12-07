@@ -1,9 +1,14 @@
+
 "use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client";
+import CustomerReviewFilterSection from "../../components/Dashboard/CustomerReview/CustomerReviewFilterSection";
+import CustomerReviewCard from "../../components/Dashboard/CustomerReview/CustomerReviewCard";
+import CustomerReviewDetailsModal from "../../components/Dashboard/CustomerReview/CustomerReviewDetailsModal";
+
 
 const initialReviews = [
   {
@@ -225,44 +230,15 @@ const CustomerReview = () => {
       </div>
 
       {/* Filters & Search */}
-      <div className="bg-white rounded-3xl border border-pink-100 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {occasionFilters.map((occ) => (
-            <button
-              key={occ}
-              type="button"
-              onClick={() => setSelectedOccasion(occ)}
-              className={`px-4 py-1.5 text-xs font-semibold rounded-full transition ${
-                selectedOccasion === occ
-                  ? "bg-pink-600 text-white shadow-sm"
-                  : "bg-pink-50/70 text-gray-600 hover:bg-pink-100 hover:text-pink-600"
-              }`}
-            >
-              {occ}
-            </button>
-          ))}
-
-          <label className="inline-flex items-center gap-1.5 ml-1 px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold cursor-pointer">
-            <input
-              type="checkbox"
-              checked={rewardsOnly}
-              onChange={(e) => setRewardsOnly(e.target.checked)}
-              className="w-3.5 h-3.5 accent-emerald-600 rounded"
-            />
-            <span>Free Cake Gifted</span>
-          </label>
-        </div>
-
-        <div className="w-full lg:w-72">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search customer, order ID, code..."
-            className="w-full px-4 py-2 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-pink-600"
-          />
-        </div>
-      </div>
+      <CustomerReviewFilterSection
+        occasionFilters={occasionFilters}
+        selectedOccasion={selectedOccasion}
+        onSelectOccasion={setSelectedOccasion}
+        rewardsOnly={rewardsOnly}
+        onToggleRewardsOnly={setRewardsOnly}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+      />
 
       {/* Reviews Grid */}
       {filteredReviews.length === 0 ? (
@@ -275,238 +251,28 @@ const CustomerReview = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {filteredReviews.map((item) => {
-            const hasGift = Boolean(item.freeCakeGift?.enabled);
-
-            return (
-              <div
-                key={item.id}
-                className="bg-white rounded-3xl border border-pink-100 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between"
-              >
-                <div>
-                  {/* Proof Photo */}
-                  <div className="relative h-52 w-full bg-pink-50 overflow-hidden">
-                    <img
-                      src={item.proofImage}
-                      alt={item.cakeOrdered}
-                      className="w-full h-full object-cover hover:scale-105 transition duration-300"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleVerified(item.id)}
-                      title="Click to toggle verified badge"
-                      className={`absolute top-3 left-3 inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-full shadow-sm transition ${
-                        item.verified
-                          ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                          : "bg-white/90 text-gray-600 hover:bg-white"
-                      }`}
-                    >
-                      {item.verified ? `✓ Verified #${item.id}` : `Unverified #${item.id}`}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePublished(item.id)}
-                      className={`absolute top-3 right-3 px-3 py-1 text-xs font-semibold rounded-full shadow-sm transition ${
-                        item.published
-                          ? "bg-pink-600 text-white hover:bg-pink-700"
-                          : "bg-gray-800/80 text-gray-200 hover:bg-gray-900"
-                      }`}
-                    >
-                      {item.published ? "Published" : "Draft"}
-                    </button>
-
-                    <span className="absolute bottom-3 right-3 px-2.5 py-1 text-xs font-medium bg-gray-900/75 text-white rounded-full">
-                      {item.occasion}
-                    </span>
-                  </div>
-
-                  {/* Content */}
-                  <div className="p-5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="text-amber-400 text-sm tracking-wide">
-                        {"★".repeat(item.rating)}
-                        <span className="text-gray-200">
-                          {"★".repeat(5 - item.rating)}
-                        </span>
-                      </div>
-                      <span className="text-xs text-gray-400">{item.date}</span>
-                    </div>
-
-                    <h2 className="text-base font-bold text-gray-900">
-                      {item.cakeOrdered}
-                    </h2>
-
-                    <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">
-                      &ldquo;{item.review}&rdquo;
-                    </p>
-
-                    {item.deliveryNote && (
-                      <p className="text-xs text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl font-medium">
-                        📦 {item.deliveryNote}
-                      </p>
-                    )}
-
-                    {/* Free Cake Reward Box */}
-                    {hasGift ? (
-                      <div className="p-3 rounded-2xl bg-pink-50/80 border border-pink-100 text-pink-800 text-xs flex items-center justify-between gap-2">
-                        <span className="font-semibold">
-                          🎁 {item.freeCakeGift.reward}
-                        </span>
-                        {item.freeCakeGift.voucherCode && (
-                          <span className="px-2 py-0.5 font-mono text-[11px] font-bold bg-white border border-pink-200 rounded-md text-pink-600 shrink-0">
-                            {item.freeCakeGift.voucherCode}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="p-2.5 rounded-2xl bg-gray-50 border border-gray-100 text-xs text-gray-400">
-                        No free cake reward attached
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Admin Controls Footer */}
-                <div className="px-5 pb-5 pt-3 border-t border-gray-100 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-bold text-gray-800">
-                        {item.customerName}
-                      </p>
-                      <p className="text-xs text-gray-400">{item.location}</p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleFreeCakeGift(item.id)}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition ${
-                        hasGift
-                          ? "text-amber-700 bg-amber-50 border-amber-200 hover:bg-amber-100"
-                          : "text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100"
-                      }`}
-                    >
-                      {hasGift ? "Revoke Gift" : "+ Gift Free Cake"}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedReview(item)}
-                      className="px-3.5 py-2 text-xs font-semibold text-pink-600 border border-pink-200 rounded-full hover:bg-pink-50 transition"
-                    >
-                      Inspect
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteReview(item.id)}
-                      className="px-3.5 py-2 text-xs font-semibold text-red-500 bg-red-50 rounded-full hover:bg-red-500 hover:text-white transition"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {filteredReviews.map((item) => (
+            <CustomerReviewCard
+              key={item.id}
+              item={item}
+              onToggleVerified={handleToggleVerified}
+              onTogglePublished={handleTogglePublished}
+              onToggleFreeCakeGift={handleToggleFreeCakeGift}
+              onSelectReview={setSelectedReview}
+              onDeleteReview={handleDeleteReview}
+            />
+          ))}
         </div>
       )}
 
-      {/* Inspect Modal */}
-      {selectedReview && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-          onClick={() => setSelectedReview(null)}
-        >
-          <div
-            className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-xl border border-pink-100"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="relative h-60 w-full bg-pink-50">
-              <img
-                src={selectedReview.proofImage}
-                alt={selectedReview.cakeOrdered}
-                className="w-full h-full object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => setSelectedReview(null)}
-                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 text-gray-700 font-bold hover:bg-pink-600 hover:text-white transition"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4">
-              <div className="flex items-center justify-between text-xs">
-                <span className="px-3 py-1 font-semibold text-pink-600 bg-pink-50 rounded-full">
-                  {selectedReview.occasion} • Order #{selectedReview.id}
-                </span>
-                <span className="text-gray-400">{selectedReview.date}</span>
-              </div>
-
-              <div>
-                <h2 className="text-xl font-extrabold text-gray-900">
-                  {selectedReview.cakeOrdered}
-                </h2>
-                <p className="text-xs text-gray-500">
-                  {selectedReview.customerName} — {selectedReview.location}
-                </p>
-              </div>
-
-              <div className="text-amber-400 text-base">
-                {"★".repeat(selectedReview.rating)}
-                <span className="text-gray-200">
-                  {"★".repeat(5 - selectedReview.rating)}
-                </span>
-              </div>
-
-              <p className="text-sm text-gray-600 leading-relaxed">
-                &ldquo;{selectedReview.review}&rdquo;
-              </p>
-
-              {selectedReview.deliveryNote && (
-                <p className="text-xs text-emerald-700 bg-emerald-50 px-3.5 py-2 rounded-2xl font-medium">
-                  📦 {selectedReview.deliveryNote}
-                </p>
-              )}
-
-              {selectedReview.freeCakeGift?.enabled && (
-                <div className="p-3.5 rounded-2xl bg-pink-50 border border-pink-200 text-xs text-pink-800 space-y-1">
-                  <p className="font-bold">
-                    🎁 Free Cake Reward: {selectedReview.freeCakeGift.reward}
-                  </p>
-                  <p>
-                    Voucher Code:{" "}
-                    <span className="font-mono font-bold">
-                      {selectedReview.freeCakeGift.voucherCode || "NONE"}
-                    </span>
-                  </p>
-                </div>
-              )}
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setSelectedReview(null)}
-                  className="px-6 py-2 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <CustomerReviewDetailsModal
+        review={selectedReview}
+        onClose={() => setSelectedReview(null)}
+      />
     </div>
   );
 };
 
 export default CustomerReview;
-
-
-
 
 
