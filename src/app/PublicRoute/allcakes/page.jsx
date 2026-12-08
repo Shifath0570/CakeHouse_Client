@@ -3,6 +3,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import PublicCakeFilterBar from "../../components/Public/AllCakes/PublicCakeFilterBar";
+import PublicCakeCard from "../../components/Public/AllCakes/PublicCakeCard";
+import PublicCakeDetailsModal from "../../components/Public/AllCakes/PublicCakeDetailsModal";
+
 
 const cakesCatalog = [
   {
@@ -173,44 +177,15 @@ const PublicAllCakes = () => {
         </div>
 
         {/* Category Filter, Eggless Toggle & Search */}
-        <div className="bg-white rounded-3xl border border-pink-100 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-1.5 text-xs font-semibold rounded-full transition ${
-                  selectedCategory === cat
-                    ? "bg-pink-600 text-white shadow-sm"
-                    : "bg-pink-50/70 text-gray-600 hover:bg-pink-100 hover:text-pink-600"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-
-            <label className="inline-flex items-center gap-1.5 ml-1 px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold cursor-pointer">
-              <input
-                type="checkbox"
-                checked={egglessOnly}
-                onChange={(e) => setEgglessOnly(e.target.checked)}
-                className="w-3.5 h-3.5 accent-emerald-600 rounded"
-              />
-              <span>Eggless Only</span>
-            </label>
-          </div>
-
-          <div className="w-full lg:w-72">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search cake name or flavor..."
-              className="w-full px-4 py-2 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-pink-600"
-            />
-          </div>
-        </div>
+        <PublicCakeFilterBar
+          categories={categories}
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+          egglessOnly={egglessOnly}
+          onToggleEgglessOnly={setEgglessOnly}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+        />
 
         {/* Cakes Card Grid */}
         {filteredCakes.length === 0 ? (
@@ -223,185 +198,28 @@ const PublicAllCakes = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-            {filteredCakes.map((cake) => {
-              const displayPrice = cake.discountPrice || cake.price;
-
-              return (
-                <div
-                  key={cake.id}
-                  className="bg-white rounded-3xl border border-pink-100 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between"
-                >
-                  <div>
-                    {/* Cake Photo */}
-                    <div className="relative h-56 w-full bg-pink-50 overflow-hidden">
-                      <img
-                        src={cake.image}
-                        alt={cake.name}
-                        className="w-full h-full object-cover hover:scale-105 transition duration-300"
-                      />
-
-                      {cake.badge && (
-                        <span className="absolute top-3 left-3 px-3 py-1 text-xs font-semibold bg-white/95 text-pink-600 rounded-full shadow-sm">
-                          {cake.badge}
-                        </span>
-                      )}
-
-                      <span className="absolute bottom-3 right-3 px-2.5 py-1 text-xs font-medium bg-gray-900/75 text-white rounded-full">
-                        {cake.weight}
-                      </span>
-                    </div>
-
-                    {/* Cake Info */}
-                    <div className="p-5 space-y-3">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-pink-600 uppercase tracking-wide">
-                          {cake.category}
-                        </span>
-                        <span className="text-gray-400">{cake.flavor}</span>
-                      </div>
-
-                      <h2 className="text-lg font-bold text-gray-900">{cake.name}</h2>
-
-                      <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">
-                        {cake.description}
-                      </p>
-
-                      {/* Dietary & Availability Pills */}
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {cake.egglessAvailable && (
-                          <span className="px-2.5 py-0.5 text-[11px] font-medium bg-emerald-50 text-emerald-700 rounded-full">
-                            Eggless Option
-                          </span>
-                        )}
-                        <span
-                          className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full ${
-                            cake.inStock
-                              ? "bg-pink-50 text-pink-600"
-                              : "bg-gray-100 text-gray-500"
-                          }`}
-                        >
-                          {cake.inStock ? "● Same-Day Order" : "○ Pre-order Only"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Price & Order Link Footer */}
-                  <div className="px-5 pb-5 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-[11px] text-gray-400 block">Starting at</span>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-lg font-extrabold text-gray-900">
-                          ৳{Number(displayPrice).toLocaleString()}
-                        </span>
-                        {cake.discountPrice && (
-                          <span className="text-xs text-gray-400 line-through">
-                            ৳{Number(cake.price).toLocaleString()}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDetailCake(cake)}
-                        className="px-3.5 py-2 text-xs font-semibold text-pink-600 border border-pink-200 rounded-full hover:bg-pink-50 transition"
-                      >
-                        Details
-                      </button>
-
-                      <Link
-                        href={getOrderLink(cake)}
-                        className="px-4 py-2 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition shadow-sm"
-                      >
-                        Order Now →
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {filteredCakes.map((cake) => (
+              <PublicCakeCard
+                key={cake.id}
+                cake={cake}
+                onSelectCake={setDetailCake}
+                getOrderLink={getOrderLink}
+              />
+            ))}
           </div>
         )}
 
-        {/* Ingredients & Details Modal */}
-        {detailCake && (
-          <div
-            className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-            onClick={() => setDetailCake(null)}
-          >
-            <div
-              className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-xl border border-pink-100"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="relative h-60 w-full bg-pink-50">
-                <img
-                  src={detailCake.image}
-                  alt={detailCake.name}
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setDetailCake(null)}
-                  className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 text-gray-700 font-bold hover:bg-pink-600 hover:text-white transition"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="px-3 py-1 text-xs font-semibold text-pink-600 bg-pink-50 rounded-full">
-                    {detailCake.category} • {detailCake.flavor}
-                  </span>
-                  <span className="text-xs font-semibold text-gray-500">
-                    {detailCake.weight}
-                  </span>
-                </div>
-
-                <h2 className="text-2xl font-extrabold text-gray-900">
-                  {detailCake.name}
-                </h2>
-
-                <p className="text-sm text-gray-600 leading-relaxed">
-                  {detailCake.description}
-                </p>
-
-                {detailCake.ingredients && (
-                  <div className="p-3 rounded-2xl bg-pink-50/60 border border-pink-100 text-xs text-gray-600">
-                    <strong className="text-gray-800">Ingredients: </strong>
-                    {detailCake.ingredients}
-                  </div>
-                )}
-
-                <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-extrabold text-pink-600">
-                      ৳{Number(detailCake.discountPrice || detailCake.price).toLocaleString()}
-                    </span>
-                    {detailCake.discountPrice && (
-                      <span className="text-sm text-gray-400 line-through">
-                        ৳{Number(detailCake.price).toLocaleString()}
-                      </span>
-                    )}
-                  </div>
-
-                  <Link
-                    href={getOrderLink(detailCake)}
-                    className="px-6 py-2.5 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition shadow-sm"
-                  >
-                    Order This Cake →
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        <PublicCakeDetailsModal
+          cake={detailCake}
+          onClose={() => setDetailCake(null)}
+          getOrderLink={getOrderLink}
+        />
       </div>
     </section>
   );
 };
 
 export default PublicAllCakes;
+
+
 
