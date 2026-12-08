@@ -163,18 +163,6 @@ const PublicCustomerReviews = () => {
     setTimeout(() => setCopiedCode(""), 2000);
   };
 
-  const getOrderSimilarLink = (item) => {
-    const params = new URLSearchParams({
-      cake: item.cakeOrdered,
-      occasion: item.occasion,
-    });
-    if (item.freeCakeGift?.enabled && item.freeCakeGift.voucherCode) {
-      params.set("promoCode", item.freeCakeGift.voucherCode);
-      params.set("freeCake", item.freeCakeGift.reward);
-    }
-    return `/PublicRoute/customerorders?${params.toString()}`;
-  };
-
   return (
     <section className="min-h-screen bg-pink-50/30 py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -337,21 +325,12 @@ const PublicCustomerReviews = () => {
                     </div>
                   </div>
 
-                  {/* Customer Info & Order Similar Link */}
-                  <div className="px-5 pb-5 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-bold text-gray-800">
-                        {item.customerName}
-                      </p>
-                      <p className="text-xs text-gray-400">{item.location}</p>
-                    </div>
-
-                    <Link
-                      href={getOrderSimilarLink(item)}
-                      className="px-4 py-2 text-xs font-semibold text-pink-600 border border-pink-200 rounded-full hover:bg-pink-600 hover:text-white hover:border-pink-600 transition"
-                    >
-                      Order Similar →
-                    </Link>
+                  {/* Customer Info */}
+                  <div className="px-5 pb-5 pt-3 border-t border-gray-100">
+                    <p className="text-sm font-bold text-gray-800">
+                      {item.customerName}
+                    </p>
+                    <p className="text-xs text-gray-400">{item.location}</p>
                   </div>
                 </div>
               );
@@ -364,7 +343,4 @@ const PublicCustomerReviews = () => {
 };
 
 export default PublicCustomerReviews;
-
-
-
 

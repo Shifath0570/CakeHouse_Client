@@ -136,6 +136,7 @@ const PublicOccasionsCake = () => {
   const [freebiesOnly, setFreebiesOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedCode, setCopiedCode] = useState("");
+  const [selectedCake, setSelectedCake] = useState(null);
 
   const filteredCakes = occasionCakesList.filter((cake) => {
     const matchesOccasion =
@@ -274,7 +275,10 @@ const PublicOccasionsCake = () => {
                 >
                   <div>
                     {/* Image */}
-                    <div className="relative h-56 w-full bg-pink-50 overflow-hidden">
+                    <div
+                      onClick={() => setSelectedCake(cake)}
+                      className="relative h-56 w-full bg-pink-50 overflow-hidden cursor-pointer"
+                    >
                       <img
                         src={cake.image}
                         alt={cake.name}
@@ -292,7 +296,12 @@ const PublicOccasionsCake = () => {
 
                     {/* Card Details */}
                     <div className="p-5 space-y-3">
-                      <h2 className="text-lg font-bold text-gray-900">{cake.name}</h2>
+                      <h2
+                        onClick={() => setSelectedCake(cake)}
+                        className="text-lg font-bold text-gray-900 hover:text-pink-600 cursor-pointer transition"
+                      >
+                        {cake.name}
+                      </h2>
 
                       <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">
                         {cake.description}
@@ -340,7 +349,7 @@ const PublicOccasionsCake = () => {
                     </div>
                   </div>
 
-                  {/* Price & Order Link Footer */}
+                  {/* Price, Details & Order Link Footer */}
                   <div className="px-5 pb-5 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
                     <div>
                       <span className="text-[11px] text-gray-400 block">Starting at</span>
@@ -349,12 +358,22 @@ const PublicOccasionsCake = () => {
                       </span>
                     </div>
 
-                    <Link
-                      href={buildOrderLink(cake)}
-                      className="px-5 py-2.5 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition shadow-sm"
-                    >
-                      {hasFreeCake ? "Order with Free Cake →" : "Order Now →"}
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCake(cake)}
+                        className="px-3.5 py-2.5 text-xs font-semibold text-pink-600 border border-pink-200 rounded-full hover:bg-pink-50 transition"
+                      >
+                        Details
+                      </button>
+
+                      <Link
+                        href={buildOrderLink(cake)}
+                        className="px-4 py-2.5 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition shadow-sm"
+                      >
+                        {hasFreeCake ? "Order + Freebie →" : "Order Now →"}
+                      </Link>
+                    </div>
                   </div>
                 </div>
               );
@@ -362,14 +381,118 @@ const PublicOccasionsCake = () => {
           </div>
         )}
       </div>
+
+      {/* Cake Details Modal */}
+      {selectedCake && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          onClick={() => setSelectedCake(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-xl border border-pink-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative h-64 w-full bg-pink-50">
+              <img
+                src={selectedCake.image}
+                alt={selectedCake.name}
+                className="w-full h-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => setSelectedCake(null)}
+                aria-label="Close details modal"
+                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 text-gray-700 font-bold hover:bg-pink-600 hover:text-white transition"
+              >
+                ✕
+              </button>
+              <span className="absolute bottom-3 left-3 px-3 py-1 text-xs font-semibold bg-white/95 text-pink-600 rounded-full shadow-sm">
+                ID: {selectedCake.id}
+              </span>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 text-xs font-semibold text-pink-600 bg-pink-50 rounded-full">
+                  {selectedCake.occasion} • {selectedCake.weight}
+                </span>
+                <span className="text-xl font-extrabold text-gray-900">
+                  ৳{Number(selectedCake.price).toLocaleString()}
+                </span>
+              </div>
+
+              <h2 className="text-2xl font-extrabold text-gray-900">
+                {selectedCake.name}
+              </h2>
+
+              <p className="text-sm text-gray-600 leading-relaxed">
+                {selectedCake.description}
+              </p>
+
+              {selectedCake.freeCakeOffer?.enabled && (
+                <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-bold">
+                      🎂 Complimentary Offer: {selectedCake.freeCakeOffer.freeCake}
+                    </p>
+                    {selectedCake.freeCakeOffer.promoCode && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyCode(selectedCake.freeCakeOffer.promoCode)
+                        }
+                        className="px-2.5 py-0.5 font-mono text-[11px] font-bold bg-white border border-emerald-200 rounded-md text-emerald-700 hover:bg-emerald-100 transition"
+                      >
+                        {copiedCode === selectedCake.freeCakeOffer.promoCode
+                          ? "Copied!"
+                          : selectedCake.freeCakeOffer.promoCode}
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-emerald-700">
+                    Min Order: ৳
+                    {Number(
+                      selectedCake.freeCakeOffer.minOrderAmount || 0
+                    ).toLocaleString()}
+                    {selectedCake.freeCakeOffer.freeDelivery
+                      ? " • Free Delivery Included"
+                      : ""}
+                  </p>
+                </div>
+              )}
+
+              {selectedCake.freePerk && (
+                <p className="text-xs text-pink-700 bg-pink-50 px-3.5 py-2.5 rounded-2xl font-medium">
+                  🎁 Celebration Perk: {selectedCake.freePerk}
+                </p>
+              )}
+
+              <div className="pt-2 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCake(null)}
+                  className="px-5 py-2.5 text-xs font-semibold text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200 transition"
+                >
+                  Close
+                </button>
+                <Link
+                  href={buildOrderLink(selectedCake)}
+                  className="px-6 py-2.5 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition shadow-sm"
+                >
+                  {selectedCake.freeCakeOffer?.enabled
+                    ? "Order with Free Cake →"
+                    : "Order Now →"}
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
 
 export default PublicOccasionsCake;
-
-
-
 
 
 

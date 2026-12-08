@@ -49,7 +49,7 @@ export default function Navbar() {
   const navItems = [
     { name: "Home", href: "/" },
     { name: "All Cakes", href: "/PublicRoute/allcakes" },
-    { name: "Customer Orders", href: "/PublicRoute/customerorders" },
+    { name: "Customer Review", href: "/PublicRoute/customerreview" },
     { name: "Occasions", href: "/PublicRoute/occasions" },
     { name: "About Us", href: "/PublicRoute/aboutus" },
   ];
