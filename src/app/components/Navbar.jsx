@@ -48,6 +48,7 @@ export default function Navbar() {
   const navItems = [
     
     { name: "All Cakes", href: "/PublicRoute/allcakes" },
+    { name: "Customize Cake", href: "/PublicRoute/customizecakeForm" },
     { name: "Occasions", href: "/PublicRoute/occasions" },
     { name: "Customer Review", href: "/PublicRoute/CustomerReviewForm" },
     { name: "Review", href: "/PublicRoute/customerreview" },
