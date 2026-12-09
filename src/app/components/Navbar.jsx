@@ -20,7 +20,6 @@ export default function Navbar() {
     "/AllCakes",
     "/AllCakesForm",
     "/CustomerReview",
-    "/CustomerReviewForm",
     "/CustomizeCake",
     "/OccasionsCake",
     "/OccasionsCakeForm",
@@ -49,9 +48,9 @@ export default function Navbar() {
   const navItems = [
     
     { name: "All Cakes", href: "/PublicRoute/allcakes" },
-    { name: "Customize Cake", href: "/PublicRoute/CustomerReviewForm" },
     { name: "Occasions", href: "/PublicRoute/occasions" },
-    { name: "Customer Review", href: "/PublicRoute/customerreview" },
+    { name: "Customer Review", href: "/PublicRoute/CustomerReviewForm" },
+    { name: "Review", href: "/PublicRoute/customerreview" },
     { name: "About Us", href: "/PublicRoute/aboutus" },
   ];
 

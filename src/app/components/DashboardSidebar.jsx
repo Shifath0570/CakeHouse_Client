@@ -27,11 +27,6 @@ const sidebarItems = [
         icon: "⭐",
     },
     {
-        name: "Customer Review Form",
-        href: "/CustomerReviewForm",
-        icon: "✍️",
-    },
-    {
         name: "Customize Cake",
         href: "/CustomizeCake",
         icon: "🎨",
