@@ -1,14 +1,13 @@
 
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client";
 import CustomerReviewFilterSection from "../../components/Dashboard/CustomerReview/CustomerReviewFilterSection";
 import CustomerReviewCard from "../../components/Dashboard/CustomerReview/CustomerReviewCard";
 import CustomerReviewDetailsModal from "../../components/Dashboard/CustomerReview/CustomerReviewDetailsModal";
-
 
 const initialReviews = [
   {
@@ -112,6 +111,8 @@ const CustomerReview = () => {
   const { data: session, isPending } = authClient.useSession();
 
   const [reviews, setReviews] = useState(initialReviews);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [selectedOccasion, setSelectedOccasion] = useState("All");
   const [rewardsOnly, setRewardsOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -122,6 +123,61 @@ const CustomerReview = () => {
       router.replace("/auth/signin");
     }
   }, [isPending, session, router]);
+
+  const fetchReviews = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const params = new URLSearchParams();
+      if (selectedOccasion !== "All") {
+        params.set("occasion", selectedOccasion);
+      }
+      if (rewardsOnly) {
+        params.set("rewardsOnly", "true");
+      }
+      if (searchQuery.trim()) {
+        params.set("q", searchQuery.trim());
+      }
+
+      const queryString = params.toString();
+      const url = queryString ? `/api/reviews?${queryString}` : "/api/reviews";
+
+      const res = await fetch(url, {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to fetch customer reviews.");
+      }
+
+      const list = Array.isArray(data) ? data : data.reviews;
+      if (Array.isArray(list) && list.length > 0) {
+        setReviews(list);
+      } else if (
+        selectedOccasion === "All" &&
+        !rewardsOnly &&
+        !searchQuery.trim()
+      ) {
+        setReviews(initialReviews);
+      } else {
+        setReviews([]);
+      }
+    } catch (err) {
+      setError(err.message || "Could not load customer reviews.");
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedOccasion, rewardsOnly, searchQuery]);
+
+  useEffect(() => {
+    if (!isPending && session) {
+      fetchReviews();
+    }
+  }, [isPending, session, fetchReviews]);
 
   if (isPending) {
     return (
@@ -143,10 +199,11 @@ const CustomerReview = () => {
     const matchesReward = !rewardsOnly || Boolean(item.freeCakeGift?.enabled);
     const q = searchQuery.toLowerCase();
     const matchesSearch =
-      item.customerName.toLowerCase().includes(q) ||
-      item.cakeOrdered.toLowerCase().includes(q) ||
-      item.id.toLowerCase().includes(q) ||
-      item.location.toLowerCase().includes(q) ||
+      !q ||
+      item.customerName?.toLowerCase().includes(q) ||
+      item.cakeOrdered?.toLowerCase().includes(q) ||
+      item.id?.toLowerCase().includes(q) ||
+      item.location?.toLowerCase().includes(q) ||
       (item.freeCakeGift?.voucherCode || "").toLowerCase().includes(q);
     return matchesOccasion && matchesReward && matchesSearch;
   });
@@ -158,44 +215,121 @@ const CustomerReview = () => {
       ).toFixed(1)
     : "0.0";
 
-  const handleTogglePublished = (id) => {
+  const handleTogglePublished = async (id) => {
+    const target = reviews.find((r) => (r._id || r.id) === id);
+    if (!target) return;
+
+    const nextPublished = !target.published;
+
     setReviews((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, published: !item.published } : item
+        (item._id || item.id) === id
+          ? { ...item, published: nextPublished }
+          : item
       )
     );
+
+    try {
+      await fetch(`/api/reviews/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ published: nextPublished }),
+      });
+    } catch {
+      setReviews((prev) =>
+        prev.map((item) =>
+          (item._id || item.id) === id
+            ? { ...item, published: !nextPublished }
+            : item
+        )
+      );
+    }
   };
 
-  const handleToggleVerified = (id) => {
+  const handleToggleVerified = async (id) => {
+    const target = reviews.find((r) => (r._id || r.id) === id);
+    if (!target) return;
+
+    const nextVerified = !target.verified;
+
     setReviews((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, verified: !item.verified } : item
+        (item._id || item.id) === id ? { ...item, verified: nextVerified } : item
       )
     );
+
+    try {
+      await fetch(`/api/reviews/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verified: nextVerified }),
+      });
+    } catch {
+      setReviews((prev) =>
+        prev.map((item) =>
+          (item._id || item.id) === id
+            ? { ...item, verified: !nextVerified }
+            : item
+        )
+      );
+    }
   };
 
-  const handleToggleFreeCakeGift = (id) => {
-    setReviews((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item;
-        const isEnabled = Boolean(item.freeCakeGift?.enabled);
-        return {
-          ...item,
-          freeCakeGift: isEnabled
-            ? { ...item.freeCakeGift, enabled: false }
-            : {
-                enabled: true,
-                reward: item.freeCakeGift?.reward || "Free Bento Cake (0.5 lb)",
-                voucherCode: item.freeCakeGift?.voucherCode || "REVIEWBENTO",
-              },
+  const handleToggleFreeCakeGift = async (id) => {
+    const target = reviews.find((r) => (r._id || r.id) === id);
+    if (!target) return;
+
+    const isEnabled = Boolean(target.freeCakeGift?.enabled);
+    const nextGift = isEnabled
+      ? { ...target.freeCakeGift, enabled: false }
+      : {
+          enabled: true,
+          reward: target.freeCakeGift?.reward || "Free Bento Cake (0.5 lb)",
+          voucherCode: target.freeCakeGift?.voucherCode || "REVIEWBENTO",
         };
-      })
+
+    setReviews((prev) =>
+      prev.map((item) =>
+        (item._id || item.id) === id
+          ? { ...item, freeCakeGift: nextGift }
+          : item
+      )
     );
+
+    try {
+      await fetch(`/api/reviews/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ freeCakeGift: nextGift }),
+      });
+    } catch {
+      setReviews((prev) =>
+        prev.map((item) =>
+          (item._id || item.id) === id
+            ? { ...item, freeCakeGift: target.freeCakeGift }
+            : item
+        )
+      );
+    }
   };
 
-  const handleDeleteReview = (id) => {
-    setReviews((prev) => prev.filter((item) => item.id !== id));
-    if (selectedReview?.id === id) setSelectedReview(null);
+  const handleDeleteReview = async (id) => {
+    const previousReviews = reviews;
+    setReviews((prev) => prev.filter((item) => (item._id || item.id) !== id));
+    if ((selectedReview?._id || selectedReview?.id) === id) {
+      setSelectedReview(null);
+    }
+
+    try {
+      const res = await fetch(`/api/reviews/${id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        throw new Error("Failed to delete review");
+      }
+    } catch {
+      setReviews(previousReviews);
+    }
   };
 
   return (
@@ -204,7 +338,7 @@ const CustomerReview = () => {
       <div className="bg-white rounded-3xl border border-pink-100 p-6 sm:p-8 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <span className="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wider text-pink-600 bg-pink-50 rounded-full">
-            Private Admin • Reviews ({reviews.length})
+            Private Admin • Reviews ({filteredReviews.length})
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1">
             Manage <span className="text-pink-600">Customer Reviews</span> & Free Cakes
@@ -219,6 +353,14 @@ const CustomerReview = () => {
             ★ {averageRating} Avg • 🎁 {giftedCount} Free Cake Gifts
           </div>
 
+          <button
+            type="button"
+            onClick={fetchReviews}
+            className="px-4 py-2.5 text-xs font-semibold text-gray-600 border border-gray-200 rounded-full hover:bg-gray-50 transition"
+          >
+            ↻ Refresh
+          </button>
+
           <Link
             href="/CustomerReviewForm"
             className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition shadow-sm"
@@ -228,6 +370,20 @@ const CustomerReview = () => {
           </Link>
         </div>
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-between text-sm">
+          <span>⚠️ {error}</span>
+          <button
+            type="button"
+            onClick={fetchReviews}
+            className="text-xs font-bold underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Filters & Search */}
       <CustomerReviewFilterSection
@@ -241,7 +397,20 @@ const CustomerReview = () => {
       />
 
       {/* Reviews Grid */}
-      {filteredReviews.length === 0 ? (
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="h-80 bg-white rounded-3xl border border-pink-100 p-6 animate-pulse space-y-4"
+            >
+              <div className="h-40 bg-pink-50 rounded-2xl" />
+              <div className="h-4 bg-gray-100 rounded w-2/3" />
+              <div className="h-3 bg-gray-100 rounded w-1/2" />
+            </div>
+          ))}
+        </div>
+      ) : filteredReviews.length === 0 ? (
         <div className="bg-white rounded-3xl border border-pink-100 p-12 text-center space-y-3">
           <span className="text-4xl block">⭐</span>
           <h3 className="text-lg font-bold text-gray-900">No reviews found</h3>
@@ -253,7 +422,7 @@ const CustomerReview = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredReviews.map((item) => (
             <CustomerReviewCard
-              key={item.id}
+              key={item._id || item.id}
               item={item}
               onToggleVerified={handleToggleVerified}
               onTogglePublished={handleTogglePublished}
@@ -274,5 +443,6 @@ const CustomerReview = () => {
 };
 
 export default CustomerReview;
+
 
 
