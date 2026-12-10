@@ -6,7 +6,6 @@ import Link from "next/link";
 import OccasionCakeFormComponent from "../../components/Dashboard/OccasionCakesForm/OccasionCakeFormComponent";
 import LiveOccasionCardPreview from "../../components/Dashboard/OccasionCakesForm/LiveOccasionCardPreview";
 
-
 const occasions = [
   "Birthday",
   "Anniversary",
@@ -53,23 +52,25 @@ const freeCakeOptions = [
   },
 ];
 
-const OccasionsCakeForm = () => {
-  const [formData, setFormData] = useState({
-    name: "",
-    occasion: "Birthday",
-    price: "",
-    weight: "2.0 lbs",
-    freePerk: "Free Sparkler Candle + Custom Name Topper",
-    image: "",
-    description: "",
-    includeFreeCake: true,
-    freeCakeType: freeCakeOptions[0].value,
-    minOrderAmount: "2000",
-    promoCode: "FREEBENTO",
-    freeDelivery: true,
-  });
+const initialFormState = {
+  name: "",
+  occasion: "Birthday",
+  price: "",
+  weight: "2.0 lbs",
+  freePerk: "Free Sparkler Candle + Custom Name Topper",
+  image: "",
+  description: "",
+  includeFreeCake: true,
+  freeCakeType: freeCakeOptions[0].value,
+  minOrderAmount: "2000",
+  promoCode: "FREEBENTO",
+  freeDelivery: true,
+};
 
+const OccasionsCakeForm = () => {
+  const [formData, setFormData] = useState(initialFormState);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
@@ -80,7 +81,9 @@ const OccasionsCakeForm = () => {
       setFormData((prev) => ({
         ...prev,
         freeCakeType: value,
-        minOrderAmount: matchedOption ? String(matchedOption.minPrice) : prev.minOrderAmount,
+        minOrderAmount: matchedOption
+          ? String(matchedOption.minPrice)
+          : prev.minOrderAmount,
         promoCode: matchedOption ? matchedOption.code : prev.promoCode,
       }));
       return;
@@ -96,50 +99,60 @@ const OccasionsCakeForm = () => {
     e.preventDefault();
     setLoading(true);
     setSubmitted(false);
-
-    // Ready to connect with your POST /api/occasions-cakes endpoint
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    setError("");
 
     const payload = {
-      name: formData.name,
+      name: formData.name.trim(),
       occasion: formData.occasion,
       price: Number(formData.price),
       weight: formData.weight,
-      freePerk: formData.freePerk,
-      image: formData.image,
-      description: formData.description,
+      freePerk: formData.freePerk.trim(),
+      image: formData.image.trim(),
+      description: formData.description.trim(),
       freeCakeOffer: formData.includeFreeCake
         ? {
             enabled: true,
             freeCake: formData.freeCakeType,
             minOrderAmount: Number(formData.minOrderAmount) || 0,
             promoCode: formData.promoCode.trim().toUpperCase() || null,
-            freeDelivery: formData.freeDelivery,
+            freeDelivery: Boolean(formData.freeDelivery),
           }
-        : { enabled: false },
+        : {
+            enabled: false,
+            freeCake: "",
+            minOrderAmount: 0,
+            promoCode: null,
+            freeDelivery: false,
+          },
     };
 
-    console.log("Occasion Cake Payload:", payload);
-    setLoading(false);
-    setSubmitted(true);
+    try {
+      const res = await fetch("/api/occasions-cakes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to save occasion cake.");
+      }
+
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message || "Something went wrong while saving.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleReset = () => {
-    setFormData({
-      name: "",
-      occasion: "Birthday",
-      price: "",
-      weight: "2.0 lbs",
-      freePerk: "Free Sparkler Candle + Custom Name Topper",
-      image: "",
-      description: "",
-      includeFreeCake: true,
-      freeCakeType: freeCakeOptions[0].value,
-      minOrderAmount: "2000",
-      promoCode: "FREEBENTO",
-      freeDelivery: true,
-    });
+    setFormData(initialFormState);
     setSubmitted(false);
+    setError("");
   };
 
   return (
@@ -165,6 +178,23 @@ const OccasionsCakeForm = () => {
           ← View Occasion Cakes
         </Link>
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 flex items-center justify-between text-sm">
+          <div className="flex items-center gap-2 font-medium">
+            <span>⚠️</span>
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError("")}
+            className="text-xs font-bold underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Success Banner */}
       {submitted && (
@@ -206,6 +236,7 @@ const OccasionsCakeForm = () => {
 };
 
 export default OccasionsCakeForm;
+
 
 
 
