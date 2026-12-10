@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import CakeFilterSection from "../../components/Dashboard/AllCakes/CakeFilterSection";
 import CakeCard from "../../components/Dashboard/AllCakes/CakeCard";
@@ -116,32 +116,115 @@ const categories = ["All", "Birthday", "Chocolate", "Wedding", "Cupcakes", "Frui
 
 const AllCakes = () => {
   const [cakes, setCakes] = useState(initialCakes);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCake, setSelectedCake] = useState(null);
+
+  const fetchCakes = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const params = new URLSearchParams();
+      if (selectedCategory !== "All") {
+        params.set("category", selectedCategory);
+      }
+      if (searchQuery.trim()) {
+        params.set("q", searchQuery.trim());
+      }
+
+      const queryString = params.toString();
+      const url = queryString ? `/api/cakes?${queryString}` : "/api/cakes";
+
+      const res = await fetch(url, {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to load cakes.");
+      }
+
+      const list = Array.isArray(data) ? data : data.cakes;
+      if (Array.isArray(list) && list.length > 0) {
+        setCakes(list);
+      } else if (selectedCategory === "All" && !searchQuery.trim()) {
+        setCakes(initialCakes);
+      } else {
+        setCakes([]);
+      }
+    } catch (err) {
+      setError(err.message || "Could not fetch cakes from server.");
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedCategory, searchQuery]);
+
+  useEffect(() => {
+    fetchCakes();
+  }, [fetchCakes]);
 
   const filteredCakes = cakes.filter((cake) => {
     const matchesCategory =
       selectedCategory === "All" || cake.category === selectedCategory;
     const query = searchQuery.toLowerCase();
     const matchesSearch =
-      cake.name.toLowerCase().includes(query) ||
-      cake.flavor.toLowerCase().includes(query) ||
-      cake.category.toLowerCase().includes(query);
+      !query ||
+      cake.name?.toLowerCase().includes(query) ||
+      cake.flavor?.toLowerCase().includes(query) ||
+      cake.category?.toLowerCase().includes(query);
     return matchesCategory && matchesSearch;
   });
 
-  const handleToggleStock = (id) => {
+  const handleToggleStock = async (id) => {
+    const target = cakes.find((c) => (c._id || c.id) === id);
+    if (!target) return;
+
+    const nextStock = !target.inStock;
+
     setCakes((prev) =>
       prev.map((cake) =>
-        cake.id === id ? { ...cake, inStock: !cake.inStock } : cake
+        (cake._id || cake.id) === id ? { ...cake, inStock: nextStock } : cake
       )
     );
+
+    try {
+      await fetch(`/api/cakes/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ inStock: nextStock }),
+      });
+    } catch {
+      // Revert if network request fails
+      setCakes((prev) =>
+        prev.map((cake) =>
+          (cake._id || cake.id) === id ? { ...cake, inStock: !nextStock } : cake
+        )
+      );
+    }
   };
 
-  const handleDelete = (id) => {
-    setCakes((prev) => prev.filter((cake) => cake.id !== id));
-    if (selectedCake?.id === id) setSelectedCake(null);
+  const handleDelete = async (id) => {
+    const previousCakes = cakes;
+    setCakes((prev) => prev.filter((cake) => (cake._id || cake.id) !== id));
+    if ((selectedCake?._id || selectedCake?.id) === id) {
+      setSelectedCake(null);
+    }
+
+    try {
+      const res = await fetch(`/api/cakes/${id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        throw new Error("Delete failed");
+      }
+    } catch {
+      setCakes(previousCakes);
+    }
   };
 
   return (
@@ -150,7 +233,7 @@ const AllCakes = () => {
       <div className="bg-white rounded-3xl border border-pink-100 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wider text-pink-600 bg-pink-50 rounded-full">
-            Store Catalog ({cakes.length})
+            Store Catalog ({filteredCakes.length})
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1">
             All <span className="text-pink-600">Cakes</span>
@@ -160,14 +243,38 @@ const AllCakes = () => {
           </p>
         </div>
 
-        <Link
-          href="/AllCakesForm"
-          className="self-start sm:self-center inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition shadow-sm"
-        >
-          <span>➕</span>
-          <span>Add New Cake</span>
-        </Link>
+        <div className="flex items-center gap-2.5 self-start sm:self-center">
+          <button
+            type="button"
+            onClick={fetchCakes}
+            className="px-4 py-2.5 text-xs font-semibold text-gray-600 border border-gray-200 rounded-full hover:bg-gray-50 transition"
+          >
+            ↻ Refresh
+          </button>
+
+          <Link
+            href="/AllCakesForm"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition shadow-sm"
+          >
+            <span>➕</span>
+            <span>Add New Cake</span>
+          </Link>
+        </div>
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-between text-sm">
+          <span>⚠️ {error}</span>
+          <button
+            type="button"
+            onClick={fetchCakes}
+            className="text-xs font-bold underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Filter Pills + Search Bar */}
       <CakeFilterSection
@@ -179,7 +286,20 @@ const AllCakes = () => {
       />
 
       {/* Cakes Grid */}
-      {filteredCakes.length === 0 ? (
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="h-80 bg-white rounded-3xl border border-pink-100 p-6 animate-pulse space-y-4"
+            >
+              <div className="h-40 bg-pink-50 rounded-2xl" />
+              <div className="h-4 bg-gray-100 rounded w-2/3" />
+              <div className="h-3 bg-gray-100 rounded w-1/2" />
+            </div>
+          ))}
+        </div>
+      ) : filteredCakes.length === 0 ? (
         <div className="bg-white rounded-3xl border border-pink-100 p-12 text-center space-y-3">
           <span className="text-4xl block">🎂</span>
           <h3 className="text-lg font-bold text-gray-900">No cakes found</h3>
@@ -191,7 +311,7 @@ const AllCakes = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredCakes.map((cake) => (
             <CakeCard
-              key={cake.id}
+              key={cake._id || cake.id}
               cake={cake}
               onToggleStock={handleToggleStock}
               onSelectCake={setSelectedCake}
@@ -210,7 +330,5 @@ const AllCakes = () => {
 };
 
 export default AllCakes;
-
-
 
 
