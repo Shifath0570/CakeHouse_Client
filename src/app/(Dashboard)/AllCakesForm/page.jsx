@@ -19,23 +19,25 @@ const flavors = [
   "Lemon Blueberry",
 ];
 
-const AllCakesForm = () => {
-  const [formData, setFormData] = useState({
-    name: "",
-    category: "Birthday",
-    price: "",
-    discountPrice: "",
-    weight: "1.5 lbs",
-    flavor: "Belgian Chocolate",
-    badge: "Bestseller",
-    image: "",
-    description: "",
-    ingredients: "",
-    egglessAvailable: true,
-    inStock: true,
-  });
+const initialFormState = {
+  name: "",
+  category: "Birthday",
+  price: "",
+  discountPrice: "",
+  weight: "1.5 lbs",
+  flavor: "Belgian Chocolate",
+  badge: "Bestseller",
+  image: "",
+  description: "",
+  ingredients: "",
+  egglessAvailable: true,
+  inStock: true,
+};
 
+const AllCakesForm = () => {
+  const [formData, setFormData] = useState(initialFormState);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
@@ -50,36 +52,53 @@ const AllCakesForm = () => {
     e.preventDefault();
     setLoading(true);
     setSubmitted(false);
+    setError("");
 
-    // Ready to connect with your POST /api/cakes endpoint
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    console.log("New Cake Data:", {
-      ...formData,
+    const payload = {
+      name: formData.name.trim(),
+      category: formData.category,
       price: Number(formData.price),
-      discountPrice: formData.discountPrice ? Number(formData.discountPrice) : null,
-    });
+      discountPrice:
+        formData.discountPrice !== "" && formData.discountPrice !== null
+          ? Number(formData.discountPrice)
+          : null,
+      weight: formData.weight,
+      flavor: formData.flavor,
+      badge: formData.badge,
+      image: formData.image.trim(),
+      description: formData.description.trim(),
+      ingredients: formData.ingredients.trim(),
+      egglessAvailable: Boolean(formData.egglessAvailable),
+      inStock: Boolean(formData.inStock),
+    };
 
-    setLoading(false);
-    setSubmitted(true);
+    try {
+      const res = await fetch("/api/cakes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to publish cake.");
+      }
+
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message || "Something went wrong while saving the cake.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleReset = () => {
-    setFormData({
-      name: "",
-      category: "Birthday",
-      price: "",
-      discountPrice: "",
-      weight: "1.5 lbs",
-      flavor: "Belgian Chocolate",
-      badge: "Bestseller",
-      image: "",
-      description: "",
-      ingredients: "",
-      egglessAvailable: true,
-      inStock: true,
-    });
+    setFormData(initialFormState);
     setSubmitted(false);
+    setError("");
   };
 
   return (
@@ -105,6 +124,23 @@ const AllCakesForm = () => {
           ← View All Cakes
         </Link>
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 flex items-center justify-between text-sm">
+          <div className="flex items-center gap-2 font-medium">
+            <span>⚠️</span>
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError("")}
+            className="text-xs font-bold underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Success Banner */}
       {submitted && (
@@ -146,5 +182,8 @@ const AllCakesForm = () => {
 };
 
 export default AllCakesForm;
+
+
+
 
 
