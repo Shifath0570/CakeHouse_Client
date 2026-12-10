@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client";
@@ -107,6 +107,8 @@ const OccasionsCake = () => {
   const { data: session, isPending } = authClient.useSession();
 
   const [cakes, setCakes] = useState(initialOccasionCakes);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [selectedOccasion, setSelectedOccasion] = useState("All");
   const [freebiesOnly, setFreebiesOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -117,6 +119,63 @@ const OccasionsCake = () => {
       router.replace("/auth/signin");
     }
   }, [isPending, session, router]);
+
+  const fetchOccasionCakes = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const params = new URLSearchParams();
+      if (selectedOccasion !== "All") {
+        params.set("occasion", selectedOccasion);
+      }
+      if (freebiesOnly) {
+        params.set("freebiesOnly", "true");
+      }
+      if (searchQuery.trim()) {
+        params.set("q", searchQuery.trim());
+      }
+
+      const queryString = params.toString();
+      const url = queryString
+        ? `/api/occasions-cakes?${queryString}`
+        : "/api/occasions-cakes";
+
+      const res = await fetch(url, {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to fetch occasion cakes.");
+      }
+
+      const list = Array.isArray(data) ? data : data.occasionCakes;
+      if (Array.isArray(list) && list.length > 0) {
+        setCakes(list);
+      } else if (
+        selectedOccasion === "All" &&
+        !freebiesOnly &&
+        !searchQuery.trim()
+      ) {
+        setCakes(initialOccasionCakes);
+      } else {
+        setCakes([]);
+      }
+    } catch (err) {
+      setError(err.message || "Could not load occasion cakes.");
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedOccasion, freebiesOnly, searchQuery]);
+
+  useEffect(() => {
+    if (!isPending && session) {
+      fetchOccasionCakes();
+    }
+  }, [isPending, session, fetchOccasionCakes]);
 
   if (isPending) {
     return (
@@ -138,8 +197,9 @@ const OccasionsCake = () => {
     const matchesFreebie = !freebiesOnly || Boolean(cake.freeCakeOffer?.enabled);
     const q = searchQuery.toLowerCase();
     const matchesSearch =
-      cake.name.toLowerCase().includes(q) ||
-      cake.occasion.toLowerCase().includes(q) ||
+      !q ||
+      cake.name?.toLowerCase().includes(q) ||
+      cake.occasion?.toLowerCase().includes(q) ||
       (cake.freeCakeOffer?.freeCake || "").toLowerCase().includes(q) ||
       (cake.freeCakeOffer?.promoCode || "").toLowerCase().includes(q);
     return matchesOccasion && matchesFreebie && matchesSearch;
@@ -147,39 +207,90 @@ const OccasionsCake = () => {
 
   const activeFreebieCount = cakes.filter((c) => c.freeCakeOffer?.enabled).length;
 
-  const handleToggleActive = (id) => {
+  const handleToggleActive = async (id) => {
+    const target = cakes.find((c) => (c._id || c.id) === id);
+    if (!target) return;
+
+    const nextActive = !target.active;
+
     setCakes((prev) =>
       prev.map((cake) =>
-        cake.id === id ? { ...cake, active: !cake.active } : cake
+        (cake._id || cake.id) === id ? { ...cake, active: nextActive } : cake
       )
     );
+
+    try {
+      await fetch(`/api/occasions-cakes/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: nextActive }),
+      });
+    } catch {
+      setCakes((prev) =>
+        prev.map((cake) =>
+          (cake._id || cake.id) === id ? { ...cake, active: !nextActive } : cake
+        )
+      );
+    }
   };
 
-  const handleToggleFreeCake = (id) => {
-    setCakes((prev) =>
-      prev.map((cake) => {
-        if (cake.id !== id) return cake;
-        const currentlyEnabled = Boolean(cake.freeCakeOffer?.enabled);
-        return {
-          ...cake,
-          freeCakeOffer: currentlyEnabled
-            ? { ...cake.freeCakeOffer, enabled: false }
-            : {
-                enabled: true,
-                freeCake:
-                  cake.freeCakeOffer?.freeCake || "Free Bento Cake (0.5 lb)",
-                minOrderAmount: cake.freeCakeOffer?.minOrderAmount || 2000,
-                promoCode: cake.freeCakeOffer?.promoCode || "FREEBENTO",
-                freeDelivery: Boolean(cake.freeCakeOffer?.freeDelivery),
-              },
+  const handleToggleFreeCake = async (id) => {
+    const target = cakes.find((c) => (c._id || c.id) === id);
+    if (!target) return;
+
+    const currentlyEnabled = Boolean(target.freeCakeOffer?.enabled);
+    const nextOffer = currentlyEnabled
+      ? { ...target.freeCakeOffer, enabled: false }
+      : {
+          enabled: true,
+          freeCake: target.freeCakeOffer?.freeCake || "Free Bento Cake (0.5 lb)",
+          minOrderAmount: target.freeCakeOffer?.minOrderAmount || 2000,
+          promoCode: target.freeCakeOffer?.promoCode || "FREEBENTO",
+          freeDelivery: Boolean(target.freeCakeOffer?.freeDelivery),
         };
-      })
+
+    setCakes((prev) =>
+      prev.map((cake) =>
+        (cake._id || cake.id) === id
+          ? { ...cake, freeCakeOffer: nextOffer }
+          : cake
+      )
     );
+
+    try {
+      await fetch(`/api/occasions-cakes/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ freeCakeOffer: nextOffer }),
+      });
+    } catch {
+      setCakes((prev) =>
+        prev.map((cake) =>
+          (cake._id || cake.id) === id
+            ? { ...cake, freeCakeOffer: target.freeCakeOffer }
+            : cake
+        )
+      );
+    }
   };
 
-  const handleDelete = (id) => {
-    setCakes((prev) => prev.filter((cake) => cake.id !== id));
-    if (previewCake?.id === id) setPreviewCake(null);
+  const handleDelete = async (id) => {
+    const previousCakes = cakes;
+    setCakes((prev) => prev.filter((cake) => (cake._id || cake.id) !== id));
+    if ((previewCake?._id || previewCake?.id) === id) {
+      setPreviewCake(null);
+    }
+
+    try {
+      const res = await fetch(`/api/occasions-cakes/${id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        throw new Error("Failed to delete occasion cake");
+      }
+    } catch {
+      setCakes(previousCakes);
+    }
   };
 
   return (
@@ -188,7 +299,7 @@ const OccasionsCake = () => {
       <div className="bg-white rounded-3xl border border-pink-100 p-6 sm:p-8 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <span className="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-wider text-pink-600 bg-pink-50 rounded-full">
-            Private Admin • Occasions ({cakes.length})
+            Private Admin • Occasions ({filteredCakes.length})
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-1">
             Manage <span className="text-pink-600">Occasion Cakes</span> & Freebies
@@ -203,6 +314,14 @@ const OccasionsCake = () => {
             🎁 {activeFreebieCount} Active Free Cake Offers
           </div>
 
+          <button
+            type="button"
+            onClick={fetchOccasionCakes}
+            className="px-4 py-2.5 text-xs font-semibold text-gray-600 border border-gray-200 rounded-full hover:bg-gray-50 transition"
+          >
+            ↻ Refresh
+          </button>
+
           <Link
             href="/OccasionsCakeForm"
             className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition shadow-sm"
@@ -212,6 +331,20 @@ const OccasionsCake = () => {
           </Link>
         </div>
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-between text-sm">
+          <span>⚠️ {error}</span>
+          <button
+            type="button"
+            onClick={fetchOccasionCakes}
+            className="text-xs font-bold underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Filters & Search */}
       <OccasionCakeFilterSection
@@ -225,7 +358,20 @@ const OccasionsCake = () => {
       />
 
       {/* Occasions Cakes Grid */}
-      {filteredCakes.length === 0 ? (
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="h-80 bg-white rounded-3xl border border-pink-100 p-6 animate-pulse space-y-4"
+            >
+              <div className="h-40 bg-pink-50 rounded-2xl" />
+              <div className="h-4 bg-gray-100 rounded w-2/3" />
+              <div className="h-3 bg-gray-100 rounded w-1/2" />
+            </div>
+          ))}
+        </div>
+      ) : filteredCakes.length === 0 ? (
         <div className="bg-white rounded-3xl border border-pink-100 p-12 text-center space-y-3">
           <span className="text-4xl block">🎉</span>
           <h3 className="text-lg font-bold text-gray-900">No occasion cakes found</h3>
@@ -237,7 +383,7 @@ const OccasionsCake = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredCakes.map((cake) => (
             <OccasionCakeCard
-              key={cake.id}
+              key={cake._id || cake.id}
               cake={cake}
               onToggleActive={handleToggleActive}
               onToggleFreeCake={handleToggleFreeCake}
@@ -257,5 +403,7 @@ const OccasionsCake = () => {
 };
 
 export default OccasionsCake;
+
+
 
 
