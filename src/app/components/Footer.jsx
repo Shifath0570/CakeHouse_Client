@@ -61,7 +61,7 @@ export default function Footer() {
               <li><Link href="/occasions" className="hover:text-pink-600 transition">Shop by Occasion</Link></li>
               <li><Link href="/delivery-info" className="hover:text-pink-600 transition">Delivery & Pickup</Link></li>
               <li><Link href="/faq" className="hover:text-pink-600 transition">FAQs</Link></li>
-              <li><Link href="/contact" className="hover:text-pink-600 transition">Contact Us</Link></li>
+              <li><Link href="/PublicRoute/ContactUs" className="hover:text-pink-600 transition">Contact Us</Link></li>
             </ul>
           </div>
 
