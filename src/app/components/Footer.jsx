@@ -43,11 +43,11 @@ export default function Footer() {
               Our Cakes
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li><Link href="/cakes?category=birthday" className="hover:text-pink-600 transition">Birthday Cakes</Link></li>
-              <li><Link href="/cakes?category=wedding" className="hover:text-pink-600 transition">Wedding & Tiered</Link></li>
-              <li><Link href="/cakes?category=chocolate" className="hover:text-pink-600 transition">Chocolate Truffle</Link></li>
-              <li><Link href="/cakes?category=cupcakes" className="hover:text-pink-600 transition">Cupcakes & Pastries</Link></li>
-              <li><Link href="/custom-orders" className="hover:text-pink-600 transition">Custom Theme Cakes</Link></li>
+              <li><Link href="/PublicRoute/allcakes" className="hover:text-pink-600 transition">Birthday Cakes</Link></li>
+              <li><Link href="/PublicRoute/allcakes" className="hover:text-pink-600 transition">Wedding & Tiered</Link></li>
+              <li><Link href="/PublicRoute/allcakes" className="hover:text-pink-600 transition">Chocolate Truffle</Link></li>
+              <li><Link href="/PublicRoute/allcakes" className="hover:text-pink-600 transition">Cupcakes & Pastries</Link></li>
+              <li><Link href="/PublicRoute/customizecakeForm" className="hover:text-pink-600 transition">Custom Theme Cakes</Link></li>
             </ul>
           </div>
 
