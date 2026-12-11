@@ -57,10 +57,10 @@ export default function Footer() {
               Quick Links
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li><Link href="/about" className="hover:text-pink-600 transition">About cakeHouse</Link></li>
-              <li><Link href="/occasions" className="hover:text-pink-600 transition">Shop by Occasion</Link></li>
-              <li><Link href="/delivery-info" className="hover:text-pink-600 transition">Delivery & Pickup</Link></li>
-              <li><Link href="/faq" className="hover:text-pink-600 transition">FAQs</Link></li>
+              <li><Link href="/PublicRoute/aboutus" className="hover:text-pink-600 transition">About cakeHouse</Link></li>
+              <li><Link href="/PublicRoute/occasions" className="hover:text-pink-600 transition">Shop by Occasion</Link></li>
+              <li><Link href="/PublicRoute/delivery-info" className="hover:text-pink-600 transition">Delivery & Pickup</Link></li>
+              <li><Link href="/PublicRoute/faq" className="hover:text-pink-600 transition">FAQs</Link></li>
               <li><Link href="/PublicRoute/ContactUs" className="hover:text-pink-600 transition">Contact Us</Link></li>
             </ul>
           </div>
