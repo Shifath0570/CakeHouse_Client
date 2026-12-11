@@ -1,9 +1,13 @@
+
 "use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client";
+import CustomizeCakeFilterSection from "../../components/Dashboard/CustomizeCake/CustomizeCakeFilterSection";
+import CustomizeCakeCard from "../../components/Dashboard/CustomizeCake/CustomizeCakeCard";
+import CustomizeCakeDetailsModal from "../../components/Dashboard/CustomizeCake/CustomizeCakeDetailsModal";
 
 const initialCustomOrders = [
   {
@@ -173,9 +177,9 @@ const CustomizeCake = () => {
         order.id === id ? { ...order, status: nextStatus } : order
       )
     );
-    if (activeOrder?.id === id) {
-      setActiveOrder((prev) => (prev ? { ...prev, status: nextStatus } : null));
-    }
+    setActiveOrder((prev) =>
+      prev && prev.id === id ? { ...prev, status: nextStatus } : prev
+    );
   };
 
   const handleDeleteOrder = (id) => {
@@ -215,50 +219,23 @@ const CustomizeCake = () => {
       </div>
 
       {/* Filters & Search */}
-      <div className="bg-white rounded-3xl border border-pink-100 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {statusOptions.map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setSelectedStatus(st)}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition ${
-                selectedStatus === st
-                  ? "bg-pink-600 text-white shadow-sm"
-                  : "bg-pink-50/70 text-gray-600 hover:bg-pink-100 hover:text-pink-600"
-              }`}
-            >
-              {st}
-            </button>
-          ))}
-
-          <label className="inline-flex items-center gap-1.5 ml-1 px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold cursor-pointer">
-            <input
-              type="checkbox"
-              checked={egglessOnly}
-              onChange={(e) => setEgglessOnly(e.target.checked)}
-              className="w-3.5 h-3.5 accent-emerald-600 rounded"
-            />
-            <span>Eggless Only</span>
-          </label>
-        </div>
-
-        <div className="w-full lg:w-72">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search ID, customer, flavor..."
-            className="w-full px-4 py-2 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-pink-600"
-          />
-        </div>
-      </div>
+      <CustomizeCakeFilterSection
+        statusOptions={statusOptions}
+        selectedStatus={selectedStatus}
+        onSelectStatus={setSelectedStatus}
+        egglessOnly={egglessOnly}
+        onToggleEgglessOnly={setEgglessOnly}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+      />
 
       {/* Custom Orders Grid */}
       {filteredOrders.length === 0 ? (
         <div className="bg-white rounded-3xl border border-pink-100 p-12 text-center space-y-3">
           <span className="text-4xl block">🎂</span>
-          <h3 className="text-lg font-bold text-gray-900">No custom cake orders found</h3>
+          <h3 className="text-lg font-bold text-gray-900">
+            No custom cake orders found
+          </h3>
           <p className="text-sm text-gray-500">
             Try changing the status filter or search query.
           </p>
@@ -266,270 +243,30 @@ const CustomizeCake = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredOrders.map((order) => (
-            <div
+            <CustomizeCakeCard
               key={order.id}
-              className="bg-white rounded-3xl border border-pink-100 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between"
-            >
-              <div>
-                {/* Reference Photo */}
-                <div className="relative h-52 w-full bg-pink-50 overflow-hidden">
-                  {order.referenceImage ? (
-                    <img
-                      src={order.referenceImage}
-                      alt={order.flavor}
-                      className="w-full h-full object-cover hover:scale-105 transition duration-300"
-                    />
-                  ) : (
-                    <div className="h-full flex items-center justify-center text-pink-300 text-4xl">
-                      🎨
-                    </div>
-                  )}
-
-                  <span className="absolute top-3 left-3 px-3 py-1 text-xs font-semibold bg-white/95 text-pink-600 rounded-full shadow-sm">
-                    {order.occasion} • #{order.id}
-                  </span>
-
-                  <span
-                    className={`absolute top-3 right-3 px-2.5 py-1 text-[11px] font-bold rounded-full border shadow-sm ${
-                      statusBadgeStyles[order.status] ||
-                      "bg-white text-gray-700 border-gray-200"
-                    }`}
-                  >
-                    {order.status}
-                  </span>
-
-                  <span className="absolute bottom-3 right-3 px-2.5 py-1 text-xs font-medium bg-gray-900/75 text-white rounded-full">
-                    {order.shape} • {order.weight}
-                  </span>
-                </div>
-
-                {/* Specs */}
-                <div className="p-5 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h2 className="text-base font-extrabold text-gray-900">
-                        {order.flavor}
-                      </h2>
-                      <p className="text-xs text-gray-500">
-                        {order.customerName} • {order.phone}
-                      </p>
-                    </div>
-                    {order.eggless && (
-                      <span className="px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-full shrink-0">
-                        Eggless
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-pink-50/50 border border-pink-100 text-xs text-gray-600 space-y-1">
-                    <p>
-                      <strong className="text-gray-800">Filling:</strong>{" "}
-                      {order.filling}
-                    </p>
-                    <p>
-                      <strong className="text-gray-800">Frosting:</strong>{" "}
-                      {order.frosting} ({order.colorTheme})
-                    </p>
-                    {order.cakeMessage && (
-                      <p className="text-pink-700 font-semibold">
-                        ✍️ &ldquo;{order.cakeMessage}&rdquo;
-                      </p>
-                    )}
-                  </div>
-
-                  {order.addOns?.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {order.addOns.map((addon) => (
-                        <span
-                          key={addon.id}
-                          className="px-2.5 py-0.5 text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-100 rounded-full"
-                        >
-                          + {addon.label} (৳{addon.price})
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="text-xs text-gray-500 space-y-0.5 pt-1">
-                    <p>
-                      📅 <strong className="text-gray-700">{order.deliveryDate}</strong>{" "}
-                      ({order.deliverySlot})
-                    </p>
-                    <p>📍 {order.deliveryArea}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Status Selector & Actions Footer */}
-              <div className="px-5 pb-5 pt-3 border-t border-gray-100 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <span className="text-[11px] text-gray-400 block">
-                      Estimated Total
-                    </span>
-                    <span className="text-lg font-extrabold text-gray-900">
-                      ৳{Number(order.estimatedPrice).toLocaleString()}
-                    </span>
-                  </div>
-
-                  <select
-                    value={order.status}
-                    onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                    aria-label={`Change status for ${order.id}`}
-                    className="px-3 py-1.5 text-xs font-semibold border border-gray-200 rounded-full bg-white text-gray-700 focus:outline-none focus:border-pink-600"
-                  >
-                    {statusOptions
-                      .filter((s) => s !== "All")
-                      .map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveOrder(order)}
-                    className="px-3.5 py-2 text-xs font-semibold text-pink-600 border border-pink-200 rounded-full hover:bg-pink-50 transition"
-                  >
-                    Inspect
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteOrder(order.id)}
-                    className="px-3.5 py-2 text-xs font-semibold text-red-500 bg-red-50 rounded-full hover:bg-red-500 hover:text-white transition"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            </div>
+              order={order}
+              statusOptions={statusOptions}
+              statusBadgeStyles={statusBadgeStyles}
+              onStatusChange={handleStatusChange}
+              onInspect={setActiveOrder}
+              onDeleteOrder={handleDeleteOrder}
+            />
           ))}
         </div>
       )}
 
-      {/* Order Blueprint Modal */}
-      {activeOrder && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-          onClick={() => setActiveOrder(null)}
-        >
-          <div
-            className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-xl border border-pink-100"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {activeOrder.referenceImage && (
-              <div className="relative h-52 w-full bg-pink-50">
-                <img
-                  src={activeOrder.referenceImage}
-                  alt={activeOrder.flavor}
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setActiveOrder(null)}
-                  className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 text-gray-700 font-bold hover:bg-pink-600 hover:text-white transition"
-                >
-                  ✕
-                </button>
-              </div>
-            )}
-
-            <div className="p-6 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="px-3 py-1 text-xs font-semibold text-pink-600 bg-pink-50 rounded-full">
-                  #{activeOrder.id} • {activeOrder.occasion}
-                </span>
-                <span className="text-xl font-extrabold text-pink-600">
-                  ৳{Number(activeOrder.estimatedPrice).toLocaleString()}
-                </span>
-              </div>
-
-              <div>
-                <h2 className="text-xl font-extrabold text-gray-900">
-                  Custom {activeOrder.flavor}
-                </h2>
-                <p className="text-xs text-gray-500">
-                  {activeOrder.customerName} ({activeOrder.phone}) •{" "}
-                  {activeOrder.deliveryArea}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 text-xs bg-pink-50/50 border border-pink-100 rounded-2xl p-3.5">
-                <div>
-                  <span className="text-gray-400 block">Shape & Weight</span>
-                  <strong className="text-gray-800">
-                    {activeOrder.shape} ({activeOrder.weight})
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-gray-400 block">Color Theme</span>
-                  <strong className="text-gray-800">
-                    {activeOrder.colorTheme}
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-gray-400 block">Filling</span>
-                  <strong className="text-gray-800">{activeOrder.filling}</strong>
-                </div>
-                <div>
-                  <span className="text-gray-400 block">Frosting</span>
-                  <strong className="text-gray-800">{activeOrder.frosting}</strong>
-                </div>
-              </div>
-
-              {activeOrder.cakeMessage && (
-                <p className="text-xs text-pink-700 bg-pink-50 px-3.5 py-2 rounded-2xl font-semibold">
-                  Cake Message: &ldquo;{activeOrder.cakeMessage}&rdquo;
-                </p>
-              )}
-
-              {activeOrder.specialInstructions && (
-                <p className="text-xs text-gray-600 bg-gray-50 border border-gray-100 px-3.5 py-2.5 rounded-2xl">
-                  <strong className="text-gray-800">Notes: </strong>
-                  {activeOrder.specialInstructions}
-                </p>
-              )}
-
-              <div className="pt-2 flex items-center justify-between gap-2">
-                <select
-                  value={activeOrder.status}
-                  onChange={(e) =>
-                    handleStatusChange(activeOrder.id, e.target.value)
-                  }
-                  className="px-3.5 py-2 text-xs font-semibold border border-gray-200 rounded-full bg-white text-gray-700 focus:outline-none focus:border-pink-600"
-                >
-                  {statusOptions
-                    .filter((s) => s !== "All")
-                    .map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                </select>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveOrder(null)}
-                  className="px-6 py-2 text-xs font-semibold text-white bg-pink-600 rounded-full hover:bg-pink-700 transition"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <CustomizeCakeDetailsModal
+        order={activeOrder}
+        statusOptions={statusOptions}
+        onStatusChange={handleStatusChange}
+        onClose={() => setActiveOrder(null)}
+      />
     </div>
   );
 };
 
 export default CustomizeCake;
-
-
-
 
 
 
