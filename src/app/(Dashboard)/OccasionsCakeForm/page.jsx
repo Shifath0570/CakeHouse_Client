@@ -127,7 +127,8 @@ const OccasionsCakeForm = () => {
     };
 
     try {
-      const res = await fetch("/api/occasions-cakes", {
+      const apiURL = process.env.NEXT_PUBLIC_API_URL;
+      const res = await fetch(`${apiURL}/api/occasioncakes`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
