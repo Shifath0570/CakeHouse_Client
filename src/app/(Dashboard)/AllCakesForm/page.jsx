@@ -74,7 +74,7 @@ const AllCakesForm = () => {
 
     try {
       const apiURL = process.env.NEXT_PUBLIC_API_URL;
-      const res = await fetch(`${apiURL}/api/cakes`, {
+      const res = await fetch(`${apiURL}/api/allcakes`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
