@@ -137,9 +137,10 @@ const OccasionsCake = () => {
       }
 
       const queryString = params.toString();
+      const apiURL = process.env.NEXT_PUBLIC_API_URL;
       const url = queryString
-        ? `/api/occasions-cakes?${queryString}`
-        : "/api/occasions-cakes";
+        ? `${apiURL}/api/occasioncakes?${queryString}`
+        : `${apiURL}/api/occasioncakes`;
 
       const res = await fetch(url, {
         method: "GET",
