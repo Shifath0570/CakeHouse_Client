@@ -9,89 +9,6 @@ import OccasionCakeFilterSection from "../../components/Dashboard/OccasionCakes/
 import OccasionCakeCard from "../../components/Dashboard/OccasionCakes/OccasionCakeCard";
 import OccasionCakeDetailsModal from "../../components/Dashboard/OccasionCakes/OccasionCakeDetailsModal";
 
-const initialOccasionCakes = [
-  {
-    id: "OCC-201",
-    name: "Velvet Rose & Gold Heart Cake",
-    occasion: "Anniversary",
-    price: 2100,
-    weight: "2.0 lbs",
-    freePerk: "Free Sparkler Candle + Custom Name Topper",
-    image:
-      "https://images.unsplash.com/photo-1562777717-dc6984f65a63?auto=format&fit=crop&w=800&q=80",
-    description:
-      "Heart-shaped red velvet & cream cheese cake finished with edible gold leaf and fresh rose buttercream.",
-    active: true,
-    freeCakeOffer: {
-      enabled: true,
-      freeCake: "Free Bento Cake (0.5 lb)",
-      minOrderAmount: 2000,
-      promoCode: "FREEBENTO",
-      freeDelivery: true,
-    },
-  },
-  {
-    id: "OCC-202",
-    name: "Royal Floral Wedding Tier",
-    occasion: "Wedding",
-    price: 6800,
-    weight: "5.0 lbs",
-    freePerk: "Free Anniversary Mini Tier + Cake Stand Rental",
-    image:
-      "https://images.unsplash.com/photo-1535254973040-607b474cb50d?auto=format&fit=crop&w=800&q=80",
-    description:
-      "Elegant two-tier celebration cake crafted with Madagascar vanilla bean sponge and hand-piped blooms.",
-    active: true,
-    freeCakeOffer: {
-      enabled: true,
-      freeCake: "Free 4-Cupcake Tasting Box",
-      minOrderAmount: 2500,
-      promoCode: "PARTYBOX4",
-      freeDelivery: true,
-    },
-  },
-  {
-    id: "OCC-203",
-    name: "Pastel Cloud & Teddy Bear Cake",
-    occasion: "Baby Shower",
-    price: 2400,
-    weight: "2.0 lbs",
-    freePerk: "Free Handwritten Welcome Card + Confetti Box",
-    image:
-      "https://images.unsplash.com/photo-1558301211-0d8c8ddee6ee?auto=format&fit=crop&w=800&q=80",
-    description:
-      "Soft pastel vanilla cloud cake adorned with cute fondant teddy details and whipped vanilla bean frosting.",
-    active: true,
-    freeCakeOffer: {
-      enabled: true,
-      freeCake: "Free Mini Chocolate Cake (0.5 lb)",
-      minOrderAmount: 1800,
-      promoCode: "MINICHOCO",
-      freeDelivery: false,
-    },
-  },
-  {
-    id: "OCC-204",
-    name: "Midnight Birthday Truffle Crown",
-    occasion: "Birthday",
-    price: 1950,
-    weight: "1.5 lbs",
-    freePerk: "Free Gold Crown Topper + Birthday Candle",
-    image:
-      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=80",
-    description:
-      "Rich chocolate fudge birthday cake with glossy ganache drip and celebration toppers.",
-    active: false,
-    freeCakeOffer: {
-      enabled: false,
-      freeCake: "",
-      minOrderAmount: 0,
-      promoCode: null,
-      freeDelivery: false,
-    },
-  },
-];
-
 const occasionsList = [
   "All",
   "Birthday",
@@ -106,13 +23,15 @@ const OccasionsCake = () => {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
 
-  const [cakes, setCakes] = useState(initialOccasionCakes);
+  const [cakes, setCakes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedOccasion, setSelectedOccasion] = useState("All");
   const [freebiesOnly, setFreebiesOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [previewCake, setPreviewCake] = useState(null);
+
+  const apiURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
   useEffect(() => {
     if (!isPending && !session) {
@@ -137,7 +56,6 @@ const OccasionsCake = () => {
       }
 
       const queryString = params.toString();
-      const apiURL = process.env.NEXT_PUBLIC_API_URL;
       const url = queryString
         ? `${apiURL}/api/occasioncakes?${queryString}`
         : `${apiURL}/api/occasioncakes`;
@@ -154,23 +72,14 @@ const OccasionsCake = () => {
       }
 
       const list = Array.isArray(data) ? data : data.occasionCakes;
-      if (Array.isArray(list) && list.length > 0) {
-        setCakes(list);
-      } else if (
-        selectedOccasion === "All" &&
-        !freebiesOnly &&
-        !searchQuery.trim()
-      ) {
-        setCakes(initialOccasionCakes);
-      } else {
-        setCakes([]);
-      }
+      setCakes(Array.isArray(list) ? list : []);
     } catch (err) {
       setError(err.message || "Could not load occasion cakes.");
+      setCakes([]);
     } finally {
       setLoading(false);
     }
-  }, [selectedOccasion, freebiesOnly, searchQuery]);
+  }, [apiURL, selectedOccasion, freebiesOnly, searchQuery]);
 
   useEffect(() => {
     if (!isPending && session) {
@@ -192,83 +101,97 @@ const OccasionsCake = () => {
     return null;
   }
 
+  const getCakeKey = (cake) => cake._id || cake.id || cake.occasionCode;
+
   const filteredCakes = cakes.filter((cake) => {
     const matchesOccasion =
       selectedOccasion === "All" || cake.occasion === selectedOccasion;
-    const matchesFreebie = !freebiesOnly || Boolean(cake.freeCakeOffer?.enabled);
+    const matchesFreebie = !freebiesOnly || Boolean(cake.enabled);
     const q = searchQuery.toLowerCase();
     const matchesSearch =
       !q ||
       cake.name?.toLowerCase().includes(q) ||
       cake.occasion?.toLowerCase().includes(q) ||
-      (cake.freeCakeOffer?.freeCake || "").toLowerCase().includes(q) ||
-      (cake.freeCakeOffer?.promoCode || "").toLowerCase().includes(q);
+      cake.occasionCode?.toLowerCase().includes(q) ||
+      (cake.freeCake || "").toLowerCase().includes(q) ||
+      (cake.promoCode || "").toLowerCase().includes(q);
     return matchesOccasion && matchesFreebie && matchesSearch;
   });
 
-  const activeFreebieCount = cakes.filter((c) => c.freeCakeOffer?.enabled).length;
+  const activeFreebieCount = cakes.filter((c) => c.enabled).length;
 
   const handleToggleActive = async (id) => {
-    const target = cakes.find((c) => (c._id || c.id) === id);
+    const target = cakes.find((c) => getCakeKey(c) === id);
     if (!target) return;
 
     const nextActive = !target.active;
 
     setCakes((prev) =>
       prev.map((cake) =>
-        (cake._id || cake.id) === id ? { ...cake, active: nextActive } : cake
+        getCakeKey(cake) === id ? { ...cake, active: nextActive } : cake
       )
     );
 
     try {
-      await fetch(`/api/occasions-cakes/${id}`, {
-        method: "PATCH",
+      const res = await fetch(`${apiURL}/api/occasioncakes/${id}`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ active: nextActive }),
       });
+      if (!res.ok) {
+        throw new Error("Failed to update active status");
+      }
     } catch {
       setCakes((prev) =>
         prev.map((cake) =>
-          (cake._id || cake.id) === id ? { ...cake, active: !nextActive } : cake
+          getCakeKey(cake) === id ? { ...cake, active: !nextActive } : cake
         )
       );
     }
   };
 
   const handleToggleFreeCake = async (id) => {
-    const target = cakes.find((c) => (c._id || c.id) === id);
+    const target = cakes.find((c) => getCakeKey(c) === id);
     if (!target) return;
 
-    const currentlyEnabled = Boolean(target.freeCakeOffer?.enabled);
-    const nextOffer = currentlyEnabled
-      ? { ...target.freeCakeOffer, enabled: false }
+    const currentlyEnabled = Boolean(target.enabled);
+    const nextOfferFields = currentlyEnabled
+      ? { enabled: false }
       : {
           enabled: true,
-          freeCake: target.freeCakeOffer?.freeCake || "Free Bento Cake (0.5 lb)",
-          minOrderAmount: target.freeCakeOffer?.minOrderAmount || 2000,
-          promoCode: target.freeCakeOffer?.promoCode || "FREEBENTO",
-          freeDelivery: Boolean(target.freeCakeOffer?.freeDelivery),
+          freeCake: target.freeCake || "Free Bento Cake (0.5 lb)",
+          minOrderAmount: target.minOrderAmount || 2000,
+          promoCode: target.promoCode || "FREEBENTO",
+          freeDelivery: Boolean(target.freeDelivery),
         };
 
     setCakes((prev) =>
       prev.map((cake) =>
-        (cake._id || cake.id) === id
-          ? { ...cake, freeCakeOffer: nextOffer }
-          : cake
+        getCakeKey(cake) === id ? { ...cake, ...nextOfferFields } : cake
       )
     );
 
     try {
-      await fetch(`/api/occasions-cakes/${id}`, {
-        method: "PATCH",
+      const res = await fetch(`${apiURL}/api/occasioncakes/${id}`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ freeCakeOffer: nextOffer }),
+        body: JSON.stringify(nextOfferFields),
       });
+      if (!res.ok) {
+        throw new Error("Failed to update free cake offer");
+      }
     } catch {
       setCakes((prev) =>
         prev.map((cake) =>
-          (cake._id || cake.id) === id
-            ? { ...cake, freeCakeOffer: target.freeCakeOffer }
+          getCakeKey(cake) === id
+            ? {
+                ...cake,
+                enabled: target.enabled,
+                freeCake: target.freeCake,
+                minOrderAmount: target.minOrderAmount,
+                promoCode: target.promoCode,
+                freeDelivery: target.freeDelivery,
+              }
             : cake
         )
       );
@@ -277,13 +200,13 @@ const OccasionsCake = () => {
 
   const handleDelete = async (id) => {
     const previousCakes = cakes;
-    setCakes((prev) => prev.filter((cake) => (cake._id || cake.id) !== id));
-    if ((previewCake?._id || previewCake?.id) === id) {
+    setCakes((prev) => prev.filter((cake) => getCakeKey(cake) !== id));
+    if (previewCake && getCakeKey(previewCake) === id) {
       setPreviewCake(null);
     }
 
     try {
-      const res = await fetch(`/api/occasions-cakes/${id}`, {
+      const res = await fetch(`${apiURL}/api/occasioncakes/${id}`, {
         method: "DELETE",
       });
       if (!res.ok) {
@@ -384,7 +307,7 @@ const OccasionsCake = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredCakes.map((cake) => (
             <OccasionCakeCard
-              key={cake._id || cake.id}
+              key={getCakeKey(cake)}
               cake={cake}
               onToggleActive={handleToggleActive}
               onToggleFreeCake={handleToggleFreeCake}
@@ -404,6 +327,9 @@ const OccasionsCake = () => {
 };
 
 export default OccasionsCake;
+
+
+
 
 
 
