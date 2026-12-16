@@ -136,7 +136,8 @@ const AllCakes = () => {
       }
 
       const queryString = params.toString();
-      const url = queryString ? `/api/cakes?${queryString}` : "/api/cakes";
+      const apiURL = process.env.NEXT_PUBLIC_API_URL;
+      const url = queryString ? `${apiURL}/api/allcakes?${queryString}` : `${apiURL}/api/allcakes`;
 
       const res = await fetch(url, {
         method: "GET",
