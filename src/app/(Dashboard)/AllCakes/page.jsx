@@ -7,120 +7,25 @@ import CakeFilterSection from "../../components/Dashboard/AllCakes/CakeFilterSec
 import CakeCard from "../../components/Dashboard/AllCakes/CakeCard";
 import CakeDetailsModal from "../../components/Dashboard/AllCakes/CakeDetailsModal";
 
-const initialCakes = [
-  {
-    id: "CAKE-101",
-    name: "Belgian Chocolate Truffle",
-    category: "Chocolate",
-    price: 2100,
-    discountPrice: 1850,
-    weight: "1.5 lbs",
-    flavor: "Belgian Chocolate",
-    badge: "Bestseller",
-    image:
-      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=80",
-    description:
-      "Rich dark Belgian chocolate sponge layered with silky ganache, roasted cocoa nibs, and chocolate curls.",
-    ingredients: "Dark Belgian chocolate, dairy cream, cocoa powder, wheat flour",
-    egglessAvailable: true,
-    inStock: true,
-  },
-  {
-    id: "CAKE-102",
-    name: "Classic Strawberry Velvet",
-    category: "Birthday",
-    price: 1750,
-    discountPrice: 1550,
-    weight: "1.5 lbs",
-    flavor: "Strawberry",
-    badge: "Popular",
-    image:
-      "https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=800&q=80",
-    description:
-      "Soft crimson velvet layers filled with whipped cream cheese frosting and topped with fresh glazed strawberries.",
-    ingredients: "Fresh strawberries, cream cheese, butter, vanilla bean, wheat flour",
-    egglessAvailable: true,
-    inStock: true,
-  },
-  {
-    id: "CAKE-103",
-    name: "Royal Floral Wedding Tier",
-    category: "Wedding",
-    price: 6800,
-    discountPrice: null,
-    weight: "5.0 lbs",
-    flavor: "Vanilla Bean",
-    badge: "Premium",
-    image:
-      "https://images.unsplash.com/photo-1535254973040-607b474cb50d?auto=format&fit=crop&w=800&q=80",
-    description:
-      "Two-tier Madagascar vanilla bean sponge finished in smooth Swiss meringue buttercream with hand-piped pastel blooms.",
-    ingredients: "Madagascar vanilla pod, egg whites, butter, almond flour",
-    egglessAvailable: false,
-    inStock: false,
-  },
-  {
-    id: "CAKE-104",
-    name: "Ferrero Hazelnut Crunch",
-    category: "Chocolate",
-    price: 2450,
-    discountPrice: 2200,
-    weight: "2.0 lbs",
-    flavor: "Hazelnut",
-    badge: "Chef's Pick",
-    image:
-      "https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?auto=format&fit=crop&w=800&q=80",
-    description:
-      "Roasted hazelnut praline mousse sandwiched between moist chocolate layers and crowned with whole Ferrero Rocher.",
-    ingredients: "Roasted hazelnuts, Nutella praline, dark chocolate, wafer crunch",
-    egglessAvailable: true,
-    inStock: true,
-  },
-  {
-    id: "CAKE-105",
-    name: "Rose Swirl Cupcake Box",
-    category: "Cupcakes",
-    price: 950,
-    discountPrice: 820,
-    weight: "Box of 6",
-    flavor: "Red Velvet",
-    badge: "Fresh Today",
-    image:
-      "https://images.unsplash.com/photo-1576618148400-f54bed99fcfd?auto=format&fit=crop&w=800&q=80",
-    description:
-      "Assorted red velvet and vanilla bean cupcakes piped with signature rose buttercream swirls and edible pearls.",
-    ingredients: "Butter, cream cheese, buttermilk, cocoa, edible sugar pearls",
-    egglessAvailable: true,
-    inStock: true,
-  },
-  {
-    id: "CAKE-106",
-    name: "Lemon Blueberry Summer Tart Cake",
-    category: "Fruit",
-    price: 1900,
-    discountPrice: null,
-    weight: "1.5 lbs",
-    flavor: "Lemon Blueberry",
-    badge: "Seasonal",
-    image:
-      "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=800&q=80",
-    description:
-      "Zesty lemon sponge infused with wild blueberry compote, mascarpone cream, and fresh garden berries.",
-    ingredients: "Fresh blueberries, lemon zest, mascarpone cheese, honey",
-    egglessAvailable: false,
-    inStock: true,
-  },
+const categories = [
+  "All",
+  "Birthday",
+  "Chocolate",
+  "Wedding",
+  "Cupcakes",
+  "Fruit",
+  "Custom",
 ];
 
-const categories = ["All", "Birthday", "Chocolate", "Wedding", "Cupcakes", "Fruit", "Custom"];
-
 const AllCakes = () => {
-  const [cakes, setCakes] = useState(initialCakes);
+  const [cakes, setCakes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCake, setSelectedCake] = useState(null);
+
+  const apiURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
   const fetchCakes = useCallback(async () => {
     setLoading(true);
@@ -136,8 +41,9 @@ const AllCakes = () => {
       }
 
       const queryString = params.toString();
-      const apiURL = process.env.NEXT_PUBLIC_API_URL;
-      const url = queryString ? `${apiURL}/api/allcakes?${queryString}` : `${apiURL}/api/allcakes`;
+      const url = queryString
+        ? `${apiURL}/api/allcakes?${queryString}`
+        : `${apiURL}/api/allcakes`;
 
       const res = await fetch(url, {
         method: "GET",
@@ -151,19 +57,14 @@ const AllCakes = () => {
       }
 
       const list = Array.isArray(data) ? data : data.cakes;
-      if (Array.isArray(list) && list.length > 0) {
-        setCakes(list);
-      } else if (selectedCategory === "All" && !searchQuery.trim()) {
-        setCakes(initialCakes);
-      } else {
-        setCakes([]);
-      }
+      setCakes(Array.isArray(list) ? list : []);
     } catch (err) {
       setError(err.message || "Could not fetch cakes from server.");
+      setCakes([]);
     } finally {
       setLoading(false);
     }
-  }, [selectedCategory, searchQuery]);
+  }, [apiURL, selectedCategory, searchQuery]);
 
   useEffect(() => {
     fetchCakes();
@@ -177,33 +78,40 @@ const AllCakes = () => {
       !query ||
       cake.name?.toLowerCase().includes(query) ||
       cake.flavor?.toLowerCase().includes(query) ||
-      cake.category?.toLowerCase().includes(query);
+      cake.category?.toLowerCase().includes(query) ||
+      cake.cakeCode?.toLowerCase().includes(query);
     return matchesCategory && matchesSearch;
   });
 
   const handleToggleStock = async (id) => {
-    const target = cakes.find((c) => (c._id || c.id) === id);
+    const target = cakes.find((c) => (c._id || c.id || c.cakeCode) === id);
     if (!target) return;
 
     const nextStock = !target.inStock;
 
     setCakes((prev) =>
       prev.map((cake) =>
-        (cake._id || cake.id) === id ? { ...cake, inStock: nextStock } : cake
+        (cake._id || cake.id || cake.cakeCode) === id
+          ? { ...cake, inStock: nextStock }
+          : cake
       )
     );
 
     try {
-      await fetch(`/api/cakes/${id}`, {
-        method: "PATCH",
+      const res = await fetch(`${apiURL}/api/cakes/${id}`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ inStock: nextStock }),
       });
+      if (!res.ok) {
+        throw new Error("Update failed");
+      }
     } catch {
-      // Revert if network request fails
       setCakes((prev) =>
         prev.map((cake) =>
-          (cake._id || cake.id) === id ? { ...cake, inStock: !nextStock } : cake
+          (cake._id || cake.id || cake.cakeCode) === id
+            ? { ...cake, inStock: !nextStock }
+            : cake
         )
       );
     }
@@ -211,13 +119,15 @@ const AllCakes = () => {
 
   const handleDelete = async (id) => {
     const previousCakes = cakes;
-    setCakes((prev) => prev.filter((cake) => (cake._id || cake.id) !== id));
-    if ((selectedCake?._id || selectedCake?.id) === id) {
+    setCakes((prev) =>
+      prev.filter((cake) => (cake._id || cake.id || cake.cakeCode) !== id)
+    );
+    if ((selectedCake?._id || selectedCake?.id || selectedCake?.cakeCode) === id) {
       setSelectedCake(null);
     }
 
     try {
-      const res = await fetch(`/api/cakes/${id}`, {
+      const res = await fetch(`${apiURL}/api/cakes/${id}`, {
         method: "DELETE",
       });
       if (!res.ok) {
@@ -312,7 +222,7 @@ const AllCakes = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredCakes.map((cake) => (
             <CakeCard
-              key={cake._id || cake.id}
+              key={cake._id || cake.id || cake.cakeCode}
               cake={cake}
               onToggleStock={handleToggleStock}
               onSelectCake={setSelectedCake}
@@ -331,5 +241,7 @@ const AllCakes = () => {
 };
 
 export default AllCakes;
+
+
 
 
