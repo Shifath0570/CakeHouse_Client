@@ -8,6 +8,8 @@ import { authClient } from "../../lib/auth-client";
 import OccasionCakeFilterSection from "../../components/Dashboard/OccasionCakes/OccasionCakeFilterSection";
 import OccasionCakeCard from "../../components/Dashboard/OccasionCakes/OccasionCakeCard";
 import OccasionCakeDetailsModal from "../../components/Dashboard/OccasionCakes/OccasionCakeDetailsModal";
+import DeleteConfirmModal from "../../components/DeleteConfirmModal";
+
 
 const occasionsList = [
   "All",
@@ -30,6 +32,8 @@ const OccasionsCake = () => {
   const [freebiesOnly, setFreebiesOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [previewCake, setPreviewCake] = useState(null);
+  const [cakeToDelete, setCakeToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const apiURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -198,22 +202,35 @@ const OccasionsCake = () => {
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleConfirmDelete = async () => {
+    if (!cakeToDelete) return;
+
+    const id = getCakeKey(cakeToDelete);
     const previousCakes = cakes;
-    setCakes((prev) => prev.filter((cake) => getCakeKey(cake) !== id));
-    if (previewCake && getCakeKey(previewCake) === id) {
-      setPreviewCake(null);
-    }
+
+    setDeleting(true);
+    setError("");
 
     try {
       const res = await fetch(`${apiURL}/api/occasioncakes/${id}`, {
         method: "DELETE",
       });
+
       if (!res.ok) {
-        throw new Error("Failed to delete occasion cake");
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || "Failed to delete occasion cake");
       }
-    } catch {
+
+      setCakes((prev) => prev.filter((cake) => getCakeKey(cake) !== id));
+      if (previewCake && getCakeKey(previewCake) === id) {
+        setPreviewCake(null);
+      }
+      setCakeToDelete(null);
+    } catch (err) {
       setCakes(previousCakes);
+      setError(err.message || "Could not delete occasion cake.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -312,7 +329,7 @@ const OccasionsCake = () => {
               onToggleActive={handleToggleActive}
               onToggleFreeCake={handleToggleFreeCake}
               onInspect={setPreviewCake}
-              onDelete={handleDelete}
+              onDelete={setCakeToDelete}
             />
           ))}
         </div>
@@ -322,13 +339,21 @@ const OccasionsCake = () => {
         cake={previewCake}
         onClose={() => setPreviewCake(null)}
       />
+
+      <DeleteConfirmModal
+        isOpen={Boolean(cakeToDelete)}
+        title="Delete Occasion Cake"
+        itemName={cakeToDelete?.name}
+        description="This occasion cake and its offer settings will be permanently removed."
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setCakeToDelete(null)}
+      />
     </div>
   );
 };
 
 export default OccasionsCake;
-
-
 
 
 
