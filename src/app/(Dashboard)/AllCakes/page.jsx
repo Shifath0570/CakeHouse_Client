@@ -127,7 +127,7 @@ const AllCakes = () => {
     }
 
     try {
-      const res = await fetch(`${apiURL}/api/cakes/${id}`, {
+      const res = await fetch(`${apiURL}/api/allcakes${id}`, {
         method: "DELETE",
       });
       if (!res.ok) {
