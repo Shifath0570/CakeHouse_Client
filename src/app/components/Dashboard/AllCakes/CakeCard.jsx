@@ -1,8 +1,11 @@
+
 "use client";
 
 import React from "react";
 
 const CakeCard = ({ cake, onToggleStock, onSelectCake, onDeleteCake }) => {
+  const cakeKey = cake._id || cake.id || cake.cakeCode;
+
   return (
     <div className="bg-white rounded-3xl border border-pink-100 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col justify-between">
       <div>
@@ -49,7 +52,7 @@ const CakeCard = ({ cake, onToggleStock, onSelectCake, onDeleteCake }) => {
             )}
             <button
               type="button"
-              onClick={() => onToggleStock(cake.id)}
+              onClick={() => onToggleStock(cakeKey)}
               title="Click to toggle stock status"
               className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full transition ${
                 cake.inStock
@@ -89,7 +92,7 @@ const CakeCard = ({ cake, onToggleStock, onSelectCake, onDeleteCake }) => {
           </button>
           <button
             type="button"
-            onClick={() => onDeleteCake(cake.id)}
+            onClick={() => onDeleteCake(cake)}
             className="px-3.5 py-2 text-xs font-semibold text-red-500 bg-red-50 rounded-full hover:bg-red-500 hover:text-white transition"
           >
             Remove
@@ -101,5 +104,7 @@ const CakeCard = ({ cake, onToggleStock, onSelectCake, onDeleteCake }) => {
 };
 
 export default CakeCard;
+
+
 
 

@@ -6,6 +6,7 @@ import Link from "next/link";
 import CakeFilterSection from "../../components/Dashboard/AllCakes/CakeFilterSection";
 import CakeCard from "../../components/Dashboard/AllCakes/CakeCard";
 import CakeDetailsModal from "../../components/Dashboard/AllCakes/CakeDetailsModal";
+import DeleteConfirmModal from "../../components/DeleteConfirmModal";
 
 const categories = [
   "All",
@@ -24,6 +25,8 @@ const AllCakes = () => {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCake, setSelectedCake] = useState(null);
+  const [cakeToDelete, setCakeToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const apiURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -117,24 +120,39 @@ const AllCakes = () => {
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleConfirmDelete = async () => {
+    if (!cakeToDelete) return;
+
+    const id = cakeToDelete._id || cakeToDelete.id || cakeToDelete.cakeCode;
     const previousCakes = cakes;
-    setCakes((prev) =>
-      prev.filter((cake) => (cake._id || cake.id || cake.cakeCode) !== id)
-    );
-    if ((selectedCake?._id || selectedCake?.id || selectedCake?.cakeCode) === id) {
-      setSelectedCake(null);
-    }
+
+    setDeleting(true);
+    setError("");
 
     try {
-      const res = await fetch(`${apiURL}/api/allcakes${id}`, {
+      const res = await fetch(`${apiURL}/api/allcakes/${id}`, {
         method: "DELETE",
       });
+
       if (!res.ok) {
-        throw new Error("Delete failed");
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || "Delete failed");
       }
-    } catch {
+
+      setCakes((prev) =>
+        prev.filter((cake) => (cake._id || cake.id || cake.cakeCode) !== id)
+      );
+      if (
+        (selectedCake?._id || selectedCake?.id || selectedCake?.cakeCode) === id
+      ) {
+        setSelectedCake(null);
+      }
+      setCakeToDelete(null);
+    } catch (err) {
       setCakes(previousCakes);
+      setError(err.message || "Could not delete cake.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -226,7 +244,7 @@ const AllCakes = () => {
               cake={cake}
               onToggleStock={handleToggleStock}
               onSelectCake={setSelectedCake}
-              onDeleteCake={handleDelete}
+              onDeleteCake={setCakeToDelete}
             />
           ))}
         </div>
@@ -235,6 +253,16 @@ const AllCakes = () => {
       <CakeDetailsModal
         cake={selectedCake}
         onClose={() => setSelectedCake(null)}
+      />
+
+      <DeleteConfirmModal
+        isOpen={Boolean(cakeToDelete)}
+        title="Delete Cake"
+        itemName={cakeToDelete?.name}
+        description="This cake will be permanently removed from your catalog."
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setCakeToDelete(null)}
       />
     </div>
   );
