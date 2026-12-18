@@ -6,6 +6,7 @@ import Link from "next/link";
 import CakeFilterSection from "../../components/Dashboard/AllCakes/CakeFilterSection";
 import CakeCard from "../../components/Dashboard/AllCakes/CakeCard";
 import CakeDetailsModal from "../../components/Dashboard/AllCakes/CakeDetailsModal";
+import EditCakeModal from "../../components/Dashboard/AllCakes/EditCakeModal";
 import DeleteConfirmModal from "../../components/DeleteConfirmModal";
 
 const categories = [
@@ -25,6 +26,8 @@ const AllCakes = () => {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCake, setSelectedCake] = useState(null);
+  const [cakeToEdit, setCakeToEdit] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [cakeToDelete, setCakeToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -73,6 +76,8 @@ const AllCakes = () => {
     fetchCakes();
   }, [fetchCakes]);
 
+  const getCakeKey = (cake) => cake._id || cake.id || cake.cakeCode;
+
   const filteredCakes = cakes.filter((cake) => {
     const matchesCategory =
       selectedCategory === "All" || cake.category === selectedCategory;
@@ -87,21 +92,19 @@ const AllCakes = () => {
   });
 
   const handleToggleStock = async (id) => {
-    const target = cakes.find((c) => (c._id || c.id || c.cakeCode) === id);
+    const target = cakes.find((c) => getCakeKey(c) === id);
     if (!target) return;
 
     const nextStock = !target.inStock;
 
     setCakes((prev) =>
       prev.map((cake) =>
-        (cake._id || cake.id || cake.cakeCode) === id
-          ? { ...cake, inStock: nextStock }
-          : cake
+        getCakeKey(cake) === id ? { ...cake, inStock: nextStock } : cake
       )
     );
 
     try {
-      const res = await fetch(`${apiURL}/api/cakes/${id}`, {
+      const res = await fetch(`${apiURL}/api/allcakes/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ inStock: nextStock }),
@@ -112,18 +115,82 @@ const AllCakes = () => {
     } catch {
       setCakes((prev) =>
         prev.map((cake) =>
-          (cake._id || cake.id || cake.cakeCode) === id
-            ? { ...cake, inStock: !nextStock }
-            : cake
+          getCakeKey(cake) === id ? { ...cake, inStock: !nextStock } : cake
         )
       );
+    }
+  };
+
+  const handlePublishCake = async (id) => {
+    const previousCakes = cakes;
+    setError("");
+
+    setCakes((prev) =>
+      prev.map((cake) =>
+        getCakeKey(cake) === id ? { ...cake, status: "published" } : cake
+      )
+    );
+
+    try {
+      const res = await fetch(`${apiURL}/api/allcakes/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "published" }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to publish cake.");
+      }
+
+      if (data.cake) {
+        setCakes((prev) =>
+          prev.map((cake) => (getCakeKey(cake) === id ? data.cake : cake))
+        );
+      }
+    } catch (err) {
+      setCakes(previousCakes);
+      setError(err.message || "Could not publish cake.");
+    }
+  };
+
+  const handleSaveEdit = async (id, payload) => {
+    setSavingEdit(true);
+    setError("");
+
+    try {
+      const res = await fetch(`${apiURL}/api/allcakes/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to update cake.");
+      }
+
+      const updated = data.cake;
+      if (updated) {
+        setCakes((prev) =>
+          prev.map((cake) => (getCakeKey(cake) === id ? updated : cake))
+        );
+        if (selectedCake && getCakeKey(selectedCake) === id) {
+          setSelectedCake(updated);
+        }
+      }
+      setCakeToEdit(null);
+    } catch (err) {
+      setError(err.message || "Could not update cake.");
+    } finally {
+      setSavingEdit(false);
     }
   };
 
   const handleConfirmDelete = async () => {
     if (!cakeToDelete) return;
 
-    const id = cakeToDelete._id || cakeToDelete.id || cakeToDelete.cakeCode;
+    const id = getCakeKey(cakeToDelete);
     const previousCakes = cakes;
 
     setDeleting(true);
@@ -139,12 +206,8 @@ const AllCakes = () => {
         throw new Error(data.message || "Delete failed");
       }
 
-      setCakes((prev) =>
-        prev.filter((cake) => (cake._id || cake.id || cake.cakeCode) !== id)
-      );
-      if (
-        (selectedCake?._id || selectedCake?.id || selectedCake?.cakeCode) === id
-      ) {
+      setCakes((prev) => prev.filter((cake) => getCakeKey(cake) !== id));
+      if (selectedCake && getCakeKey(selectedCake) === id) {
         setSelectedCake(null);
       }
       setCakeToDelete(null);
@@ -168,7 +231,7 @@ const AllCakes = () => {
             All <span className="text-pink-600">Cakes</span>
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            Manage catalog pricing, stock availability, and dietary options.
+            Manage catalog pricing, stock availability, and publishing status.
           </p>
         </div>
 
@@ -240,10 +303,12 @@ const AllCakes = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {filteredCakes.map((cake) => (
             <CakeCard
-              key={cake._id || cake.id || cake.cakeCode}
+              key={getCakeKey(cake)}
               cake={cake}
               onToggleStock={handleToggleStock}
               onSelectCake={setSelectedCake}
+              onEditCake={setCakeToEdit}
+              onPublishCake={handlePublishCake}
               onDeleteCake={setCakeToDelete}
             />
           ))}
@@ -253,6 +318,14 @@ const AllCakes = () => {
       <CakeDetailsModal
         cake={selectedCake}
         onClose={() => setSelectedCake(null)}
+      />
+
+      <EditCakeModal
+        cake={cakeToEdit}
+        isOpen={Boolean(cakeToEdit)}
+        saving={savingEdit}
+        onSave={handleSaveEdit}
+        onClose={() => setCakeToEdit(null)}
       />
 
       <DeleteConfirmModal
@@ -269,6 +342,7 @@ const AllCakes = () => {
 };
 
 export default AllCakes;
+
 
 
 
