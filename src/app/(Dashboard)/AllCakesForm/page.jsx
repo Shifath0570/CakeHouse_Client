@@ -32,6 +32,7 @@ const initialFormState = {
   ingredients: "",
   egglessAvailable: true,
   inStock: true,
+  status: "pending",
 };
 
 const AllCakesForm = () => {
@@ -70,10 +71,11 @@ const AllCakesForm = () => {
       ingredients: formData.ingredients.trim(),
       egglessAvailable: Boolean(formData.egglessAvailable),
       inStock: Boolean(formData.inStock),
+      status: "pending",
     };
 
     try {
-      const apiURL = process.env.NEXT_PUBLIC_API_URL;
+      const apiURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
       const res = await fetch(`${apiURL}/api/allcakes`, {
         method: "POST",
         headers: {
@@ -85,7 +87,7 @@ const AllCakesForm = () => {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.message || "Failed to publish cake.");
+        throw new Error(data.message || "Failed to save cake.");
       }
 
       setSubmitted(true);
@@ -114,7 +116,7 @@ const AllCakesForm = () => {
             Add New <span className="text-pink-600">Cake</span>
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            Publish a new cake item to the cakeHouse store catalog.
+            New cakes are saved as <strong>Pending</strong> until published from All Cakes.
           </p>
         </div>
 
@@ -149,7 +151,8 @@ const AllCakesForm = () => {
           <div className="flex items-center gap-2 font-medium">
             <span>✅</span>
             <span>
-              <strong>{formData.name || "Cake"}</strong> has been added to the catalog!
+              <strong>{formData.name || "Cake"}</strong> has been saved as{" "}
+              <strong>Pending</strong>. Publish it from the All Cakes page.
             </span>
           </div>
           <button
@@ -183,6 +186,7 @@ const AllCakesForm = () => {
 };
 
 export default AllCakesForm;
+
 
 
 

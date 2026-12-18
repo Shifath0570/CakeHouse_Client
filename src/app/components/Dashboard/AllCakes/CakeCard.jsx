@@ -31,7 +31,7 @@ const CakeCard = ({
             </span>
           )}
 
-          {/* Status Pill */}
+          {/* Status Pill: Amber for pending, Emerald for published */}
           <span
             className={`absolute top-3 right-3 px-3 py-1 text-[11px] font-bold rounded-full shadow-sm ${
               isPublished
@@ -142,8 +142,6 @@ const CakeCard = ({
 };
 
 export default CakeCard;
-
-
 
 
 

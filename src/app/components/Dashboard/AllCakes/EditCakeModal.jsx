@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -25,7 +26,7 @@ const EditCakeModal = ({ cake, isOpen, saving = false, onSave, onClose }) => {
     ingredients: "",
     egglessAvailable: true,
     inStock: true,
-    status: "draft",
+    status: "pending",
   });
 
   useEffect(() => {
@@ -43,7 +44,7 @@ const EditCakeModal = ({ cake, isOpen, saving = false, onSave, onClose }) => {
         ingredients: cake.ingredients || "",
         egglessAvailable: Boolean(cake.egglessAvailable),
         inStock: cake.inStock !== undefined ? Boolean(cake.inStock) : true,
-        status: cake.status || "draft",
+        status: cake.status === "published" ? "published" : "pending",
       });
     }
   }, [cake, isOpen]);
@@ -156,10 +157,8 @@ const EditCakeModal = ({ cake, isOpen, saving = false, onSave, onClose }) => {
                 onChange={handleChange}
                 className="w-full px-4 py-2.5 text-sm rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-pink-300 bg-white"
               >
-                <option value="draft">Pending (Draft)</option>
+                <option value="pending">Pending</option>
                 <option value="published">Published</option>
-                <option value="out_of_stock">Out of Stock</option>
-                <option value="archived">Archived</option>
               </select>
             </div>
 
@@ -324,7 +323,7 @@ const EditCakeModal = ({ cake, isOpen, saving = false, onSave, onClose }) => {
                 type="button"
                 disabled={saving}
                 onClick={(e) => handleSubmit(e, "published")}
-                className="px-5 py-2.5 text-xs font-semibold text-white bg-emerald-600 rounded-full hover:bg-emerald-700 transition shadow-sm disabled:opacity-60"
+                className="px-5 py-2.5 text-xs font-semibold text-white bg-amber-500 rounded-full hover:bg-amber-600 transition shadow-sm disabled:opacity-60"
               >
                 {saving ? "Publishing..." : "Publish Now"}
               </button>
@@ -337,3 +336,6 @@ const EditCakeModal = ({ cake, isOpen, saving = false, onSave, onClose }) => {
 };
 
 export default EditCakeModal;
+
+
+
